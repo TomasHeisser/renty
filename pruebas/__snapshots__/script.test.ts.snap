@@ -1,0 +1,232 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`lee cada boleta > ASSA con barras 1`] = `
+[
+  {
+    "consumo": 100.5,
+    "cuota": "1 de 2",
+    "desde": "2026-11-01",
+    "fijo": 0,
+    "hasta": "2026-12-31",
+    "monto1": 10000010,
+    "monto2": 10300015,
+    "vto1": "2026-12-14",
+    "vto2": "2026-12-29",
+  },
+  {
+    "consumo": 100.5,
+    "cuota": "2 de 2",
+    "desde": "2026-11-01",
+    "fijo": 0,
+    "hasta": "2026-12-31",
+    "monto1": 10000010,
+    "monto2": 10300015,
+    "vto1": "2027-01-14",
+    "vto2": "2027-01-29",
+  },
+]
+`;
+
+exports[`lee cada boleta > ASSA solo texto 1`] = `
+[
+  {
+    "consumo": 100.5,
+    "cuota": "1 de 2",
+    "desde": "2026-11-01",
+    "fijo": 0,
+    "hasta": "2026-12-31",
+    "monto1": 10000010,
+    "monto2": 10300015,
+    "vto1": "2026-12-14",
+    "vto2": "2026-12-29",
+  },
+  {
+    "consumo": 100.5,
+    "cuota": "2 de 2",
+    "desde": "2026-11-01",
+    "fijo": 0,
+    "hasta": "2026-12-31",
+    "monto1": 10000010,
+    "monto2": 10300015,
+    "vto1": "2027-01-14",
+    "vto2": "2027-01-29",
+  },
+]
+`;
+
+exports[`lee cada boleta > EPE con barras 1`] = `
+[
+  {
+    "consumo": 1234,
+    "cuota": "1 de 2",
+    "desde": "2026-08-27",
+    "fijo": 0,
+    "hasta": "2026-10-26",
+    "monto1": 4500050,
+    "monto2": 4520060,
+    "vto1": "2026-12-09",
+    "vto2": "2026-12-21",
+  },
+  {
+    "consumo": 1234,
+    "cuota": "2 de 2",
+    "desde": "2026-08-27",
+    "fijo": 0,
+    "hasta": "2026-10-26",
+    "monto1": 4500049,
+    "monto2": 4520059,
+    "vto1": "2027-01-08",
+    "vto2": "2027-01-18",
+  },
+]
+`;
+
+exports[`lee cada boleta > EPE recargo impreso 1`] = `
+[
+  {
+    "consumo": 1234,
+    "cuota": "1 de 2",
+    "desde": "2026-08-27",
+    "fijo": 0,
+    "hasta": "2026-10-26",
+    "monto1": 4500050,
+    "monto2": 4520060,
+    "vto1": "2026-12-09",
+    "vto2": "2026-12-21",
+  },
+  {
+    "consumo": 1234,
+    "cuota": "2 de 2",
+    "desde": "2026-08-27",
+    "fijo": 0,
+    "hasta": "2026-10-26",
+    "monto1": 4500049,
+    "monto2": 4520058,
+    "vto1": "2027-01-08",
+    "vto2": "2027-01-18",
+  },
+]
+`;
+
+exports[`lee cada boleta > EPE solo texto 1`] = `
+[
+  {
+    "consumo": 1234,
+    "cuota": "1 de 2",
+    "desde": "2026-08-27",
+    "fijo": 0,
+    "hasta": "2026-10-26",
+    "monto1": 4500050,
+    "monto2": 4520060,
+    "vto1": "2026-12-09",
+    "vto2": "2026-12-21",
+  },
+  {
+    "consumo": 1234,
+    "cuota": "2 de 2",
+    "desde": "2026-08-27",
+    "fijo": 0,
+    "hasta": "2026-10-26",
+    "monto1": 4500049,
+    "monto2": 4520059,
+    "vto1": "2027-01-08",
+    "vto2": "2027-01-18",
+  },
+]
+`;
+
+exports[`lee cada boleta > gas con interés por mora 1`] = `
+[
+  {
+    "consumo": 200,
+    "cuota": "2 de 2",
+    "desde": "2026-04-30",
+    "fijo": 2638000,
+    "hasta": "2026-06-30",
+    "monto1": 6832680,
+    "monto2": 0,
+    "vto1": "2026-09-10",
+    "vto2": "",
+  },
+]
+`;
+
+exports[`lee cada boleta > gas con un monto suelto 1`] = `
+[
+  {
+    "consumo": 200,
+    "cuota": "1 de 2",
+    "desde": "2026-08-31",
+    "fijo": 2638000,
+    "hasta": "2026-10-31",
+    "monto1": 6820580,
+    "monto2": 0,
+    "vto1": "2026-12-10",
+    "vto2": "",
+  },
+]
+`;
+
+exports[`lee cada boleta > gas que no cierra 1`] = `
+[
+  {
+    "consumo": 200,
+    "cuota": "1 de 2",
+    "desde": "2026-08-31",
+    "fijo": 0,
+    "hasta": "2026-10-31",
+    "monto1": 6900000,
+    "monto2": 0,
+    "vto1": "2026-12-10",
+    "vto2": "",
+  },
+]
+`;
+
+exports[`lee cada boleta > internet 0 1`] = `
+[
+  {
+    "consumo": null,
+    "cuota": "",
+    "desde": "2026-12-21",
+    "fijo": 0,
+    "hasta": "2027-01-20",
+    "monto1": 12345678,
+    "monto2": 0,
+    "vto1": "2027-01-06",
+    "vto2": "",
+  },
+]
+`;
+
+exports[`lee cada boleta > internet 1 1`] = `
+[
+  {
+    "consumo": null,
+    "cuota": "",
+    "desde": "2027-01-01",
+    "fijo": 0,
+    "hasta": "2027-01-31",
+    "monto1": 4012345,
+    "monto2": 0,
+    "vto1": "2027-01-04",
+    "vto2": "",
+  },
+]
+`;
+
+exports[`lee cada boleta > internet 2 1`] = `
+[
+  {
+    "consumo": null,
+    "cuota": "",
+    "desde": "2026-12-01",
+    "fijo": 0,
+    "hasta": "2026-12-31",
+    "monto1": 15012340,
+    "monto2": 0,
+    "vto1": "2026-12-09",
+    "vto2": "",
+  },
+]
+`;
