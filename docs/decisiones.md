@@ -1,0 +1,22 @@
+# Decisiones
+
+De la más nueva a la más vieja.
+
+## 28/12/2026 — Repositorio propio y público
+- Renty reemplazó a una app en Google Apps Script sobre una planilla y compartía repositorio con ella. Se separó, sin el historial anterior, que tenía datos personales.
+- La app ya estaba escrita: se incorporó por partes, con la fecha real de cada una.
+- Los datos propios se ponen al publicar. El código que se publica es el mismo.
+
+## 27/12/2026 — Firebase en lugar de la planilla
+- Leer y escribir la planilla en cada paso era lo que hacía lenta a la app anterior. Firestore guarda en el dispositivo y sincroniza solo.
+- Las cuentas se compararon con las de la app anterior con miles de casos al azar antes de reemplazarla.
+
+## 27/12/2026 — Deshacer antes que confirmar
+- Cobrar y pagar guardan directo, con Deshacer. Se confirma aparte solo lo delicado: cerrar o reabrir, tocar un mes cerrado, un sobrante a ajuste o que alguien se va.
+
+## 27/12/2026 — Qué se puede sin señal
+- Ver todo, cobrar, pagar y anotar. Cerrar un mes, aceptar boletas y cambiar contratos piden conexión, para no pisar lo hecho en otro dispositivo.
+
+## 27/12/2026 — Un script de Google por detrás
+- Gmail y Drive se leen desde la cuenta de quien la usa, sin un servidor propio ni claves guardadas. La app le deja pedidos en Firestore.
+- El respaldo es siempre la misma planilla, con una hoja por lista y otra oculta para restaurar.
