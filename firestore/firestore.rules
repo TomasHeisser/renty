@@ -1,0 +1,260 @@
+rules_version = '2';
+
+// Lo que no está permitido acá queda negado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Una sola cuenta, y entrando con Google: nadie más puede leer ni guardar nada. El script que lee
+    // el mail entra con los permisos de esa misma cuenta sobre el proyecto y no pasa por acá.
+    function esElDueno() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'alguien@example.com'
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    // Cada dato dice qué operación lo dejó así (`op`) y cuál había antes (`opAntes`). Un cambio vale solo
+    // si parte de lo que hay ahora: si otro dispositivo guardó en el medio, o si se rechazó el cambio en
+    // el que se apoya, se rechaza entero y nada se pisa sin avisar.
+    function esNuevo() {
+      let d = request.resource.data;
+      return d.v == 1 && esNombre(d.op) && d.opAntes == '' && !('borrado' in d);
+    }
+    function esSiguiente() {
+      let d = request.resource.data;
+      return d.v == resource.data.get('v', 0) + 1
+        && esNombre(d.op) && d.opAntes == resource.data.get('op', '') && d.op != d.opAntes
+        // Borrar deja una marca: así, borrar también se rechaza si el dato cambió.
+        && d.get('borrado', true) == true;
+    }
+    function soloTiene(d, campos) {
+      return d.keys().removeAll(['op', 'opAntes', 'borrado']).hasOnly(campos);
+    }
+
+    function esTexto(valor, max) {
+      return valor is string && valor.size() <= max;
+    }
+    function esNombre(valor) {
+      return esTexto(valor, 120) && valor.size() > 0;
+    }
+    function esFecha(valor) {
+      return valor is string && valor.matches('2[0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+    function esFechaOVacio(valor) {
+      return valor == '' || esFecha(valor);
+    }
+    function esMes(valor) {
+      return valor is string && valor.matches('2[0-9]{3}-(0[1-9]|1[0-2])');
+    }
+    // En centavos enteros, hasta $100.000 millones.
+    function esPlata(valor) {
+      return valor is int && valor >= -10000000000000 && valor <= 10000000000000;
+    }
+    function esMonto(valor) {
+      return esPlata(valor) && valor >= 0;
+    }
+    function esPorCuenta(valor) {
+      return valor is map && esPlata(valor.banco) && esPlata(valor.efectivo);
+    }
+
+    match /movimientos/{id} {
+      function esMovimiento(d) {
+        let campos = ['v', 'orden', 'fecha', 'periodo', 'unidad', 'persona', 'categoria', 'concepto',
+          'tipo', 'monto', 'estado', 'cuenta', 'notas', 'parteDe'];
+        return d.keys().hasAll(campos)
+          && soloTiene(d, campos.concat(['efectivoMixto', 'vinculo', 'montoAMano', 'vencia', 'diaReal']))
+          && d.orden is number
+          && esFecha(d.fecha) && esMes(d.periodo)
+          && esNombre(d.unidad) && esTexto(d.persona, 120)
+          && esNombre(d.categoria) && esTexto(d.concepto, 300) && d.concepto.size() > 0
+          && d.tipo in ['Ingreso', 'Gasto']
+          && esMonto(d.monto)
+          && (d.estado in ['Pendiente', 'Anulado']
+            || (d.estado == (d.tipo == 'Ingreso' ? 'Cobrado' : 'Pagado')
+              && d.cuenta in ['Banco', 'Efectivo', 'Mixto']))
+          && d.cuenta in ['Banco', 'Efectivo', 'Mixto', '']
+          && esTexto(d.notas, 2000) && esTexto(d.parteDe, 80)
+          && esMonto(d.get('efectivoMixto', 0)) && d.get('efectivoMixto', 0) <= d.monto
+          && esFecha(d.get('vencia', d.fecha)) && esFecha(d.get('diaReal', d.fecha));
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esMovimiento(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esMovimiento(request.resource.data);
+    }
+
+    match /boletas/{id} {
+      function esBoleta(d) {
+        let campos = ['v', 'estado', 'servicio', 'proveedor', 'medidorDe', 'cuota', 'desde', 'hasta',
+          'consumo', 'vto1', 'monto1', 'vto2', 'monto2', 'fijo', 'link', 'grupo', 'recibida', 'notas'];
+        return d.keys().hasAll(campos)
+          && soloTiene(d, campos.concat(['sinPdf', 'faltaPdf', 'periodoEstimado', 'reparto', 'mail', 'archivo']))
+          && d.estado in ['porRevisar', 'cargada', 'descartada']
+          && d.servicio in ['Luz', 'Gas', 'Agua', 'Internet']
+          && esTexto(d.proveedor, 120) && esTexto(d.medidorDe, 120) && esTexto(d.cuota, 40)
+          && esFechaOVacio(d.desde) && esFechaOVacio(d.hasta)
+          && esFechaOVacio(d.vto1) && esFechaOVacio(d.vto2)
+          && esMonto(d.monto1) && esMonto(d.monto2) && esMonto(d.fijo)
+          && (d.consumo == null || d.consumo is number)
+          && esTexto(d.link, 500) && esTexto(d.grupo, 200) && esFecha(d.recibida)
+          && esTexto(d.notas, 2000);
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esBoleta(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esBoleta(request.resource.data);
+    }
+
+    match /contratos/{id} {
+      function esContrato(d) {
+        let campos = ['v', 'orden', 'unidad', 'inquilino', 'gestiona', 'entrada', 'indice', 'salida', 'telefono'];
+        return d.keys().hasAll(campos) && soloTiene(d, campos.concat(['liquidada']))
+          && d.orden is number && esNombre(d.unidad) && esNombre(d.inquilino)
+          && d.gestiona in ['Tomás', 'Inmobiliaria']
+          && esFechaOVacio(d.entrada) && esFechaOVacio(d.salida)
+          && (d.entrada == '' || d.salida == '' || d.salida >= d.entrada)
+          && d.indice in ['ICL', ''] && esTexto(d.telefono, 40)
+          && esFecha(d.get('liquidada', '2026-01-01'));
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esContrato(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esContrato(request.resource.data);
+    }
+
+    match /alquileres/{id} {
+      function esAlquiler(d) {
+        return soloTiene(d, ['v', 'contrato', 'desde', 'monto'])
+          && esNombre(d.contrato) && esFecha(d.desde) && esMonto(d.monto) && d.monto > 0;
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esAlquiler(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esAlquiler(request.resource.data);
+    }
+
+    match /ocupacion/{id} {
+      function esOcupacion(d) {
+        return soloTiene(d, ['v', 'desde', 'unidad', 'personas', 'calefactor', 'notas'])
+          && esFecha(d.desde) && esNombre(d.unidad)
+          && d.personas is int && d.personas >= 0 && d.personas <= 20
+          && d.calefactor is bool && esTexto(d.notas, 2000);
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esOcupacion(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esOcupacion(request.resource.data);
+    }
+
+    match /reglas/{id} {
+      function esRegla(d) {
+        return soloTiene(d, ['v', 'desde', 'servicio', 'unidad', 'concepto', 'valor'])
+          && esFecha(d.desde) && d.servicio in ['Gas', 'Agua'] && esNombre(d.unidad)
+          && d.concepto in ['Parte del cargo fijo', 'Puntos vacía', 'Puntos con 1 persona',
+            'Puntos por persona extra', 'Calefactor', '% por depto ocupado']
+          && d.valor is number && d.valor >= 0 && d.valor <= 100;
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esRegla(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esRegla(request.resource.data);
+    }
+
+    // El id es el mes: no puede haber dos cierres del mismo.
+    match /cierres/{mes} {
+      function esCierre(d) {
+        return soloTiene(d, ['v', 'real', 'cerradoEl', 'control'])
+          && (!('real' in d) || esPorCuenta(d.real))
+          && esFecha(d.get('cerradoEl', '2026-01-01'))
+          && (!('cerradoEl' in d) || 'real' in d)
+          && (!('control' in d) || (esPorCuenta(d.control) && esFecha(d.control.fecha)
+            && esPorCuenta(d.control.esperado)));
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esMes(mes) && esNuevo() && esCierre(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esCierre(request.resource.data);
+    }
+
+    match /ajustes/{id} {
+      function esAjuste(d) {
+        return soloTiene(d, ['v', 'fecha', 'mes', 'monto', 'cuenta', 'nota', 'origen', 'diaReal'])
+          && esFecha(d.fecha) && d.mes == d.fecha[0:7]
+          && esPlata(d.monto) && d.cuenta in ['Banco', 'Efectivo'] && esTexto(d.nota, 2000)
+          && d.origen in ['manual', 'sobrante', 'pasaje', 'cierre', 'pasajeCierre', 'pasajeCorreccion',
+            'compensaCorreccion', 'compensa', 'reajuste']
+          && esFecha(d.get('diaReal', d.fecha));
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esAjuste(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esAjuste(request.resource.data);
+    }
+
+    match /seguros/{id} {
+      function esSeguro(d) {
+        return soloTiene(d, ['v', 'concepto', 'proveedor', 'desde', 'hasta', 'monto', 'notas'])
+          && esNombre(d.concepto) && esTexto(d.proveedor, 120) && esFechaOVacio(d.desde)
+          && esFecha(d.hasta) && esMonto(d.monto) && esTexto(d.notas, 2000);
+      }
+      allow read: if esElDueno();
+      allow create: if esElDueno() && esNuevo() && esSeguro(request.resource.data);
+      allow update: if esElDueno() && esSiguiente() && esSeguro(request.resource.data);
+    }
+
+    // Los totales de antes de la planilla nueva. Solo cambia el nombre de una categoría.
+    match /historial/{mes} {
+      function esHistorial(d) {
+        return soloTiene(d, ['v', 'filas']) && d.filas is list
+          && d.filas.size() == resource.data.filas.size() && !('borrado' in d);
+      }
+      allow read: if esElDueno();
+      allow update: if esElDueno() && esSiguiente() && esHistorial(request.resource.data);
+    }
+
+    match /config/general {
+      function esConfig(d) {
+        return soloTiene(d, ['v', 'bancoInicial', 'efectivoInicial', 'fechaInicial', 'redondeo',
+            'unidades', 'categorias', 'cuentas'])
+          && esPlata(d.bancoInicial) && esPlata(d.efectivoInicial) && esFecha(d.fechaInicial)
+          && esMonto(d.redondeo) && d.redondeo > 0
+          && d.unidades is list && d.unidades.size() > 0 && d.unidades.size() <= 30
+          && d.categorias is list && d.categorias.size() > 0 && d.categorias.size() <= 100
+          && d.cuentas is map
+          // El punto de partida no cambia nunca: todas las cuentas salen de ahí.
+          && d.bancoInicial == resource.data.bancoInicial
+          && d.efectivoInicial == resource.data.efectivoInicial
+          && d.fechaInicial == resource.data.fechaInicial
+          && !('borrado' in d);
+      }
+      allow read: if esElDueno();
+      allow update: if esElDueno() && esSiguiente() && esConfig(request.resource.data);
+    }
+
+    // El registro de lo que se guardó. No se toca más: deshacer agrega otra operación.
+    match /operaciones/{id} {
+      allow read: if esElDueno();
+      allow create: if esElDueno()
+        && request.resource.data.keys().hasOnly(['id', 'cuando', 'mensaje', 'pasos', 'deshace'])
+        && request.resource.data.id == id
+        && request.resource.data.cuando is int
+        && esTexto(request.resource.data.mensaje, 1000)
+        && request.resource.data.pasos is list
+        && request.resource.data.pasos.size() <= 400;
+    }
+
+    // Lo que la app le pide al script. La respuesta la escribe solo el script.
+    match /pedidos/{id} {
+      allow read, delete: if esElDueno();
+      allow create: if esElDueno()
+        && request.resource.data.keys().hasOnly(['tipo', 'nombre', 'pdf', 'estado', 'creado'])
+        && request.resource.data.tipo in ['buscar', 'pdf', 'respaldo']
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.creado is int
+        && esTexto(request.resource.data.get('nombre', ''), 200)
+        && esTexto(request.resource.data.get('pdf', ''), 1000000);
+    }
+
+    match /servicio/estado {
+      allow read: if esElDueno();
+    }
+
+    match /borradores/{id} {
+      allow read, delete: if esElDueno();
+      allow create, update: if esElDueno()
+        && request.resource.data.keys().hasOnly(['banco', 'efectivo'])
+        && esTexto(request.resource.data.banco, 30) && esTexto(request.resource.data.efectivo, 30);
+    }
+  }
+}
