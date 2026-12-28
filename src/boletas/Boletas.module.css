@@ -1,0 +1,54 @@
+.pagina {
+  border-radius: var(--radius-card);
+}
+
+/* Se está por soltar un PDF. */
+.pagina[data-encima] {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: var(--space-2);
+}
+
+.arriba {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.accion {
+  composes: secondary from "../comun/botones.module.css";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  order: -1;
+  padding-inline: var(--space-2);
+  background: var(--color-surface);
+}
+
+.accion svg {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.estado {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .arriba {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .accion {
+    padding-inline: var(--space-4);
+    background: var(--color-neutral);
+  }
+
+  .estado {
+    margin-left: var(--space-2);
+  }
+}
