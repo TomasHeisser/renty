@@ -1,0 +1,74 @@
+.mes {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  /* Si las flechas no entran al lado del mes, bajan de renglón y quedan tapadas: se elige de la lista. */
+  flex-wrap: wrap;
+  height: var(--size-touch);
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
+.titulo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--size-touch);
+  border-radius: var(--space-2);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.titulo:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.anio {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.titulo svg {
+  flex-shrink: 0;
+  margin-top: 0.2em;
+  color: var(--color-text-muted);
+}
+
+.titulo select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font-size: 1rem;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.flechas {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.flecha {
+  composes: icon from "../comun/botones.module.css";
+  color: var(--color-accent);
+}
+
+.flecha:disabled {
+  opacity: 0.3;
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .mes {
+    justify-content: flex-start;
+    gap: var(--space-4);
+  }
+}

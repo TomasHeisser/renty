@@ -1,0 +1,240 @@
+.nav {
+  position: fixed;
+  /* Por encima del contenido que se desplaza y del fondo de Guardar. */
+  z-index: 3;
+  /* Flota: el contenido pasa por detrás. En iPhone deja libre la barra de inicio. */
+  inset: auto max(var(--space-3), env(safe-area-inset-right)) var(--gap-bar)
+    max(var(--space-3), env(safe-area-inset-left));
+  display: flex;
+  gap: var(--space-2);
+  max-width: 30rem;
+  height: var(--size-bar);
+  margin: 0 auto;
+}
+
+/* Las secciones van juntas. Cargar es una acción, así que queda aparte. */
+.secciones {
+  display: grid;
+  flex: 1;
+  /* Movimientos es el nombre más largo: con partes iguales, su marca quedaría apretada. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  background: var(--color-glass);
+  border-radius: 999px;
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--filter-glass);
+  backdrop-filter: var(--filter-glass);
+}
+
+.enlace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--size-bar) - var(--space-2));
+  /* El gris de los textos secundarios no alcanza sobre algo que cambia por detrás. */
+  color: var(--color-text);
+  /* Con la letra muy grande, los nombres se pisarían: crecen hasta donde entran. */
+  font-size: min(0.6875rem, 3.1vw);
+  text-decoration: none;
+  border-radius: 999px;
+}
+
+.enlace[aria-current="page"],
+.enlace[data-actual] {
+  --pressed: var(--color-accent-soft);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+/* Se nota cuál es también sin distinguir los colores. */
+.enlace:is([aria-current="page"], [data-actual]) svg {
+  stroke-width: 2.4;
+}
+
+.mas {
+  /* En el código va primero, como en el menú lateral. Acá, a la derecha: es donde llega el pulgar. */
+  order: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-bar);
+  height: var(--size-bar);
+  box-shadow: var(--shadow-floating);
+  border-radius: 50%;
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
+  --pressed: var(--color-accent-fill-pressed);
+  text-decoration: none;
+}
+
+.nombreMas {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * El menú lateral necesita ancho y también alto: un teléfono horizontal tiene lo primero, pero no lo
+ * segundo.
+ */
+@media (width < 64rem) or (height < 30rem) {
+  .marca,
+  .grupo {
+    display: none;
+  }
+
+  /*
+   * Al bajar se achica y quedan los dibujos. Vuelve al subir, y también al recorrerla con un teclado.
+   * Quien prefiere menos movimiento la ve siempre completa.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .nav {
+      transform-origin: 50% 100%;
+      transition: transform var(--duration-move) var(--ease-move);
+    }
+
+    .enlace svg {
+      transition: transform var(--duration-move) var(--ease-move);
+    }
+
+    .nombre {
+      transition: opacity var(--duration-short) ease;
+    }
+
+    .nav[data-chica]:not(:has(:focus-visible)) {
+      transform: scale(0.8);
+
+      & .nombre {
+        opacity: 0;
+      }
+
+      /* Baja la mitad de lo que ocupa el nombre, así queda al centro. */
+      & .enlace svg {
+        transform: translateY(0.75em) scale(1.12);
+      }
+
+      /* Lo que se toca llega hasta el borde de la barra: achicado sigue midiendo 44 px. */
+      & .enlace,
+      & .mas {
+        position: relative;
+      }
+
+      & .enlace::before,
+      & .mas::before {
+        position: absolute;
+        inset: calc(-1 * var(--space-1));
+        content: "";
+      }
+    }
+  }
+
+  /* El teclado la correría hasta el medio de la pantalla. Y al cargar algo, se termina o se cierra. */
+  :global(:root[data-teclado]) .nav,
+  :global(:root:has(main[data-tarea])) .nav {
+    display: none;
+  }
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .nav {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: var(--size-sidebar);
+    max-width: none;
+    height: auto;
+    margin: 0;
+    padding: var(--space-6) var(--space-3);
+    overflow-y: auto;
+    background: var(--color-sidebar);
+  }
+
+  .secciones {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .enlace.soloMovil {
+    display: none;
+  }
+
+  .grupo {
+    display: grid;
+    gap: 2px;
+    margin-top: var(--space-4);
+  }
+
+  .marca {
+    padding: 0 var(--space-3) var(--space-4);
+    font-size: var(--text-section);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .enlace,
+  .mas {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.25rem;
+    padding: 0 var(--space-3);
+    border-radius: var(--space-2);
+    font-size: 0.875rem;
+    font-weight: var(--weight-medium);
+  }
+
+  .enlace {
+    --pressed: var(--color-neutral);
+  }
+
+  .enlace svg,
+  .mas svg {
+    flex-shrink: 0;
+    width: 1.1875rem;
+    height: 1.1875rem;
+  }
+
+  .mas {
+    order: 0;
+    width: auto;
+    height: auto;
+    margin-bottom: var(--space-4);
+    box-shadow: none;
+  }
+
+  .nombreMas {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  /* La tecla que hace lo mismo. Los lectores la anuncian por su cuenta. */
+  .mas[aria-keyshortcuts]::after {
+    margin-left: auto;
+    padding: 0 0.4em;
+    border: 1px solid currentColor;
+    border-radius: 0.3125rem;
+    font-size: 0.75em;
+    content: "N" / "";
+  }
+}

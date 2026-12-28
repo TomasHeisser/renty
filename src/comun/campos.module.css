@@ -1,0 +1,487 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* Un dato por renglón: el nombre a la izquierda y lo elegido a la derecha. */
+.fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: 3.125rem;
+  padding: var(--space-1) var(--pad-row);
+}
+
+.fila:focus-within {
+  background: var(--color-pressed);
+}
+
+.nombre {
+  color: var(--color-text);
+}
+
+.control {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-touch);
+  padding: 0;
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-align: right;
+  text-align-last: right;
+}
+
+/* Safari agranda la pantalla al tocar un campo con letra de menos de 16 px. */
+@media (pointer: coarse) {
+  .control,
+  .largo,
+  .buscar input {
+    font-size: max(1rem, 16px);
+  }
+}
+
+.control:focus-visible,
+.largo:focus-visible {
+  outline: 0;
+}
+
+.fila:has(.control:focus-visible, .largo:focus-visible)::after {
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--space-2);
+  content: "";
+  pointer-events: none;
+}
+
+.control::placeholder,
+.largo::placeholder {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
+.control:disabled {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.control[type="date"] {
+  justify-self: end;
+  width: auto;
+  text-align: right;
+}
+
+.control::-webkit-date-and-time-value {
+  text-align: right;
+}
+
+.control::-webkit-calendar-picker-indicator {
+  margin-left: var(--space-1);
+  opacity: 0.6;
+}
+
+.elegir {
+  position: relative;
+  min-width: 0;
+}
+
+.elegir select {
+  padding-right: 1.5rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.elegir option {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.elegir svg {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 0;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.largo {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0 0 var(--space-2);
+  background: none;
+  border: 0;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.ayuda {
+  grid-column: 1 / -1;
+  padding-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.problema {
+  grid-column: 1 / -1;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.fila > .problema:not(:empty) {
+  padding-bottom: var(--space-2);
+}
+
+.problema:empty,
+.ayuda:empty {
+  display: none;
+}
+
+/* Lo principal de la pantalla: el monto, grande y solo. */
+.principal {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: var(--space-2) 0;
+  container-type: inline-size;
+}
+
+.principal label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.principal input {
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: clamp(1.5rem, calc(100cqi / var(--largo) * 1.55), 2.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.028em;
+  text-align: center;
+}
+
+.principal input:focus-visible {
+  outline: 0;
+}
+
+.principal input::placeholder {
+  color: var(--color-field-border);
+}
+
+.principal::after {
+  width: 6rem;
+  height: 2px;
+  background: transparent;
+  border-radius: 1px;
+  content: "";
+}
+
+.principal:focus-within::after {
+  background: var(--color-accent);
+}
+
+.principal[data-mal] input {
+  color: var(--color-danger);
+}
+
+/* Un selector: las opciones comparten un fondo, y la elegida queda por encima. */
+.grupo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.riel {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  background: var(--color-track);
+  border-radius: 0.625rem;
+}
+
+.opcion {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  --pressed: transparent;
+}
+
+/* Lo que se toca llega más allá del dibujo: así mide 44 px. */
+.opcion::before {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
+}
+
+.opcion:has(:checked) {
+  background: var(--color-chosen);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+  font-weight: 600;
+  --pressed: var(--color-chosen);
+}
+
+.opcion:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+}
+
+.radio {
+  /* Invisible pero presente, para el teclado y los lectores de pantalla. */
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fila .grupo {
+  justify-self: end;
+  width: min(100%, 14rem);
+}
+
+.interruptor {
+  position: relative;
+  justify-self: end;
+  width: 3.1875rem;
+  height: 1.9375rem;
+  margin: 0;
+  appearance: none;
+  background: var(--color-track);
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 1px var(--color-field-border);
+  cursor: pointer;
+  transition: background-color var(--duration-short) ease;
+}
+
+.interruptor::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.9375rem - 4px);
+  height: calc(1.9375rem - 4px);
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  content: "";
+  transition: transform var(--duration-short) var(--ease-out);
+}
+
+.interruptor:checked {
+  background: var(--color-accent-fill);
+  box-shadow: none;
+}
+
+.interruptor:checked::after {
+  transform: translateX(1.25rem);
+}
+
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.atajo {
+  composes: plain from "./botones.module.css";
+  flex: 1 1 auto;
+  padding-inline: var(--space-1);
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.atajo[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  font-weight: 600;
+  --pressed: var(--color-accent-soft);
+}
+
+.buscar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  background: var(--color-track);
+  border-radius: 0.625rem;
+  color: var(--color-text-muted);
+}
+
+.buscar:focus-within {
+  outline: 2px solid var(--color-accent);
+}
+
+.buscar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--color-text);
+}
+
+.buscar input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.buscar input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.limpiar {
+  composes: plain from "./botones.module.css";
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  color: inherit;
+}
+
+/* Guardar queda siempre a la vista, con un fondo que tapa lo que pasa por detrás. */
+.pie {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(var(--size-bar) + var(--gap-bar));
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+  background: var(--color-bg);
+}
+
+/* Lo que pasa por detrás se desvanece en lugar de cortarse. */
+.pie::before {
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--space-4);
+  background: linear-gradient(to top, var(--color-bg), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+/* La barra flota: sin esto se vería contenido suelto debajo del botón. */
+.pie::after {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--size-bar) + var(--gap-bar));
+  background: var(--color-bg);
+  content: "";
+  pointer-events: none;
+}
+
+.resumen {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--pad-row);
+}
+
+.resumen strong {
+  font-size: var(--text-section);
+  font-weight: var(--weight-strong);
+}
+
+.falta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.guardar {
+  composes: primary from "./botones.module.css";
+  width: 100%;
+  min-height: 3.125rem;
+  font-weight: 600;
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .fila {
+    min-height: 2.875rem;
+    padding-inline: 0;
+  }
+
+  .fila:focus-within {
+    background: none;
+  }
+
+  .fila:has(.control:focus-visible, .largo:focus-visible)::after {
+    inset: 2px calc(-1 * var(--space-2));
+  }
+
+  .atajo {
+    background: var(--color-neutral);
+  }
+
+  .pie {
+    bottom: 0;
+    padding-bottom: var(--space-5);
+  }
+
+  .pie::after {
+    content: none;
+  }
+
+  .resumen {
+    padding: 0;
+  }
+
+  .guardar {
+    min-height: 2.75rem;
+  }
+}
+
+/* Dentro de una hoja no hay barra abajo. */
+:global([data-hoja]) .pie {
+  bottom: 0;
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+:global([data-hoja]) .pie::after {
+  content: none;
+}
+
+/* Con el teclado abierto, o en un teléfono horizontal, taparía lo que se está completando. */
+:global(:root[data-teclado]) .pie {
+  position: static;
+}
+
+:global(:root[data-teclado]) .pie::before,
+:global(:root[data-teclado]) .pie::after {
+  content: none;
+}
+
+@media (height < 30rem) {
+  .pie {
+    position: static;
+  }
+
+  .pie::before,
+  .pie::after {
+    content: none;
+  }
+}
