@@ -1,0 +1,143 @@
+/*
+ * Única fuente de colores, tamaños y espacios.
+ * light-dark(claro, oscuro) elige el valor según el modo del dispositivo, o el que se eligió en
+ * Configuración.
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: light-dark(#f0f3f1, #050a07);
+  --color-surface: light-dark(#ffffff, #0f1813);
+  --color-text: light-dark(#16201b, #ecf3ef);
+  --color-text-muted: light-dark(#55605a, #98a89f);
+  /* La línea entre un renglón y el siguiente, y la que cierra una suma. */
+  --color-border: light-dark(#e5eae7, #1d2923);
+  --color-rule: light-dark(#a9b4ae, #42534a);
+  --color-field-border: light-dark(#7a877f, #71847a);
+
+  /* Lo que se puede tocar sin ser la acción principal. */
+  --color-neutral: light-dark(#e4e9e6, #1b2721);
+  --color-neutral-pressed: light-dark(#d6ddd9, #27362e);
+  --color-track: light-dark(#dfe5e1, #16211b);
+  --color-chosen: light-dark(#ffffff, #2c3d34);
+  /* La proporción que acompaña a un monto ya escrito. */
+  --color-sidebar: light-dark(#f0f3f1, #0e1612);
+  --color-bar: light-dark(#8fbda4, #3d7558);
+
+  /* El verde va en la acción principal y en lo elegido. */
+  --color-accent: light-dark(#27693f, #7fd3a2);
+  --color-accent-fill: light-dark(#2f7a51, #2f7d53);
+  --color-accent-fill-pressed: light-dark(#276a46, #286d48);
+  --color-on-accent: light-dark(#ffffff, #ffffff);
+  --color-accent-soft: light-dark(#e2f0e8, #14291d);
+  /* El rojo, solo para lo que se debe o ya venció. Siempre con una palabra al lado. */
+  --color-danger: light-dark(#a11d1d, #ff9c92);
+  --color-danger-soft: light-dark(#fbeaea, #2e1614);
+  --color-warning: light-dark(#874407, #f0b36a);
+  --color-warning-soft: light-dark(#fbf0e2, #2a1e0f);
+  /* Lo que se está tocando, o tiene el mouse encima. */
+  --color-pressed: light-dark(#eef2f0, #1a2620);
+
+  /* Las dos líneas de un gráfico, además del verde. Validadas para distinguirse sin ver colores. */
+  --color-line-2: light-dark(#b25a00, #e0953f);
+  --color-line-3: light-dark(#3b6fc4, #7ba6ee);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 1rem;
+  --text-section: 1.1875rem;
+  --text-title: min(1.75rem, 8vw);
+  --text-balance: min(2rem, 9.5vw);
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 650;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --radius-control: 0.75rem;
+  --radius-card: 0.875rem;
+  /* El aire a los costados de un renglón. */
+  --pad-row: 1rem;
+  /* Tamaño mínimo de lo que se toca con el dedo: 44 px. Con letra grande crece hasta donde entra. */
+  --size-touch: min(2.75rem, 14vw);
+  --size-sidebar: 14.5rem;
+  --size-pane: 27rem;
+
+  --size-header: calc(var(--size-touch) + var(--space-2) + env(safe-area-inset-top));
+  --size-bar: calc(min(3.125rem, 14vw) + var(--space-2));
+  /* Cuánto se separa del borde. En iPhone baja hasta la mitad de la zona del gesto de inicio. */
+  --gap-bar: max(var(--space-3), env(safe-area-inset-bottom) - var(--space-3));
+
+  /* Lo que flota deja ver un 20 % de lo que pasa por detrás. Más transparente no se leería bien. */
+  --color-glass: light-dark(#ffffffcc, #1b2721cc);
+  --filter-glass: blur(20px) saturate(180%);
+  --shadow-glass:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 12%)),
+    0 0 0 0.5px light-dark(rgb(18 32 24 / 10%), rgb(0 0 0 / 40%)), var(--shadow-floating);
+  --shadow-floating: 0 0.25rem 1.5rem light-dark(rgb(18 32 24 / 16%), rgb(0 0 0 / 50%));
+  --color-scrim: light-dark(rgb(14 24 18 / 34%), rgb(0 0 0 / 60%));
+
+  /* Arranca rápido y frena de a poco: la respuesta se nota enseguida. */
+  --duration-short: 150ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Lo que entra o cambia de lugar, como las hojas del iPhone. */
+  --duration-move: 280ms;
+  --ease-move: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Al cargar algo no está la barra: Guardar queda abajo de todo. */
+:root:has(main[data-tarea]) {
+  --size-bar: 0px;
+  --gap-bar: env(safe-area-inset-bottom);
+}
+
+/* En la computadora la letra va un poco más chica: se mira de más cerca y entra más de una vez. */
+@media (width >= 64rem) and (height >= 30rem) {
+  :root {
+    --text-md: 0.9375rem;
+    --color-bg: light-dark(#ffffff, #090f0c);
+    --color-surface: light-dark(#ffffff, #090f0c);
+    --color-pressed: light-dark(#f2f6f4, #15201a);
+  }
+}
+
+:root[data-tema="claro"] {
+  color-scheme: light;
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+}
+
+/* Quien pide más contraste en su dispositivo ve los textos secundarios y las líneas más marcados. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-muted: light-dark(#37403b, #cbd8d0);
+    --color-border: light-dark(#7a877f, #71847a);
+    --color-rule: light-dark(#37403b, #cbd8d0);
+    --color-field-border: light-dark(#37403b, #cbd8d0);
+    --color-accent: light-dark(#1c5230, #a3e6bf);
+  }
+}
+
+/* Sin transparencias, o con más contraste, lo que flota es sólido y lleva borde. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root {
+    --color-glass: var(--color-surface);
+    --filter-glass: none;
+    --shadow-glass: 0 0 0 1px var(--color-field-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-short: 0ms;
+  }
+}

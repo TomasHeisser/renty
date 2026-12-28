@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Renty",
+  "short_name": "Renty",
+  "description": "Alquileres, boletas y saldos de la casa",
+  "lang": "es-AR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f0f3f1",
+  "theme_color": "#f0f3f1",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Gasto nuevo", "url": "/cargar" },
+    { "name": "Cobrar", "url": "/cobrar" },
+    { "name": "Pagar", "url": "/pagar" }
+  ]
+}
