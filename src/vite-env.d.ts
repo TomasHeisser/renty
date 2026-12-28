@@ -15,3 +15,7 @@ interface ImportMetaEnv {
   readonly VITE_CARPETAS?: string
   readonly VITE_CARPETA_RESPALDOS?: string
 }
+
+interface Window {
+  rentyDemo?: import('./almacen/almacen.ts').Almacen
+}
