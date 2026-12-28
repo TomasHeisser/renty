@@ -43,6 +43,9 @@ jobs:
       - name: Tipos y build
         if: ${{ !cancelled() }}
         run: npm run build
+      - name: Script de Google
+        if: ${{ !cancelled() }}
+        run: npm run build:script
 
   pantallas:
     name: Pantallas
