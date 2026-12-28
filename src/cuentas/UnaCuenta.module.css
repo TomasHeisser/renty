@@ -1,0 +1,16 @@
+.mandar {
+  composes: primary from "../comun/botones.module.css";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  text-decoration: none;
+}
+
+.copiar {
+  composes: secondary from "../comun/botones.module.css";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
