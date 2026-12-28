@@ -1,0 +1,100 @@
+/* Arriba: abajo taparían el botón Guardar y la barra de navegación. */
+.pila {
+  position: fixed;
+  z-index: 3;
+  inset: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-4) auto;
+  display: grid;
+  gap: var(--space-2);
+  max-width: 30rem;
+  margin: 0 auto;
+  /* El lugar vacío entre avisos no bloquea lo que hay detrás. */
+  pointer-events: none;
+}
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-floating);
+  pointer-events: auto;
+  /* Se cierra deslizándolo hacia arriba, sin mover lo que está detrás ni marcar el texto. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Entra y se va por el mismo lado. */
+  transition:
+    opacity 200ms ease,
+    transform 200ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-50%);
+  }
+}
+
+.aviso[aria-hidden="true"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity 150ms ease,
+    transform 150ms var(--ease-out),
+    visibility 0ms 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso,
+  .aviso[aria-hidden="true"] {
+    transform: none;
+  }
+
+  .aviso {
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
+.error {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.texto {
+  flex: 1 1 10rem;
+  padding: var(--space-2) 0;
+}
+
+.accion {
+  composes: plain from "./botones.module.css";
+  font-weight: var(--weight-strong);
+  color: var(--color-accent);
+}
+
+.cerrar {
+  composes: icon from "./botones.module.css";
+}
+
+/* En la computadora van abajo, sin tapar el detalle ni Controlar saldos. */
+@media (width >= 64rem) and (height >= 30rem) {
+  .pila {
+    inset: auto auto var(--space-5) calc(var(--size-sidebar) + var(--space-6));
+    width: 26rem;
+    margin: 0;
+  }
+
+  .aviso,
+  .aviso[aria-hidden="true"] {
+    transform: translateY(0);
+
+    @starting-style {
+      transform: translateY(50%);
+    }
+  }
+}

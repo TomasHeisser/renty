@@ -1,0 +1,211 @@
+.main {
+  position: relative;
+  max-width: 78rem;
+  /* En horizontal, la cámara del iPhone ocupa un costado. */
+  padding: 0 max(var(--space-4), env(safe-area-inset-right)) 0
+    max(var(--space-4), env(safe-area-inset-left));
+  /* Evita que la barra inferior tape el final del contenido. */
+  padding-bottom: calc(var(--size-bar) + var(--gap-bar) + var(--space-8));
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  /* Queda arriba, y lo que pasa por detrás se desvanece en lugar de cortarse contra una línea. */
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-4) var(--space-4);
+  background: linear-gradient(var(--color-bg) calc(100% - var(--space-4)), transparent);
+  /* Lo que se ve a través del encabezado también se puede tocar. */
+  pointer-events: none;
+}
+
+.cabeza > * {
+  pointer-events: auto;
+}
+
+.titulos {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  min-width: 0;
+  min-height: var(--size-touch);
+}
+
+.cabeza h1 {
+  overflow-wrap: anywhere;
+}
+
+/* Una sección empieza con su nombre en grande. Una pantalla interna, con Volver y el nombre chico. */
+.cabeza:not(:has(.volver)) h1 {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/* Recibe el foco solo para que se anuncie: no es algo que se pueda usar. */
+.cabeza h1:focus {
+  outline: 0;
+}
+
+.sub {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+
+.acciones {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* Detrás de la barra de abajo también se desvanece, así sus nombres no compiten con el contenido. */
+.main:not([data-lugar="hoja"], [data-lugar="detalle"])::after {
+  position: fixed;
+  inset: auto 0 0;
+  height: calc(var(--size-bar) + var(--gap-bar) + var(--space-5));
+  background: linear-gradient(transparent, var(--color-bg) 85%);
+  content: "";
+  pointer-events: none;
+}
+
+.accion {
+  composes: icon from "../comun/botones.module.css";
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  background: var(--color-glass);
+  border-radius: 999px;
+  box-shadow: var(--shadow-glass);
+  color: var(--color-text);
+  -webkit-backdrop-filter: var(--filter-glass);
+  backdrop-filter: var(--filter-glass);
+}
+
+.volver {
+  flex-shrink: 0;
+}
+
+.sinEnviar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.sinEnviar svg {
+  flex-shrink: 0;
+}
+
+.main[data-lugar="hoja"] {
+  padding-bottom: 0;
+}
+
+.main[data-lugar="hoja"] .cabeza {
+  padding-top: var(--space-3);
+}
+
+/* Lo que se hace y se termina ocupa toda la pantalla, y Guardar queda abajo aunque sea corto. */
+.main[data-tarea] {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: var(--gap-bar);
+}
+
+.main[data-tarea]::after {
+  content: none;
+}
+
+:global(:root:not([data-teclado])) .main:is([data-tarea], [data-lugar="hoja"]) > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+:global(:root:not([data-teclado]))
+  .main:is([data-tarea], [data-lugar="hoja"])
+  > form
+  > :last-child:not([data-vacio]) {
+  margin-top: auto;
+}
+
+.main[data-lugar="hoja"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* El teclado la oculta. */
+:global(:root[data-teclado]) .main::after {
+  content: none;
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .main:not([data-lugar="hoja"])::after {
+    content: none;
+  }
+
+  .main {
+    --pad-page: 2.5rem;
+    margin-left: var(--size-sidebar);
+    padding: 0 var(--pad-page) var(--space-8);
+  }
+
+  .main[data-tarea] {
+    min-height: 0;
+  }
+
+  /* Al lado de otra, el lugar lo reparte quien las contiene. */
+  .main[data-lugar] {
+    margin-left: 0;
+  }
+
+  .main[data-lugar="detalle"] {
+    --pad-page: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding-bottom: 0;
+  }
+
+  .cabeza {
+    margin: 0 calc(-1 * var(--pad-page));
+    padding: var(--space-5) var(--pad-page) var(--space-4);
+  }
+
+  .main[data-lugar="detalle"] .cabeza {
+    align-items: flex-start;
+  }
+
+  .main[data-lugar="detalle"] .cabeza h1 {
+    font-size: var(--text-section);
+    font-weight: var(--weight-strong);
+    line-height: 1.25;
+  }
+
+  .accion {
+    background: var(--color-neutral);
+    box-shadow: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    --pressed: var(--color-neutral-pressed);
+  }
+}
+
+/* En un teléfono horizontal ocuparía demasiado. */
+@media (height < 30rem) {
+  .cabeza {
+    position: static;
+  }
+}

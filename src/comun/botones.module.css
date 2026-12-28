@@ -1,0 +1,83 @@
+/*
+ * Todos los botones salen de acá. Cada pantalla agrega solo dónde va o su tamaño: como esto está en
+ * una capa, lo que defina cada una tiene prioridad sin depender del orden en que se cargan.
+ */
+@layer buttons {
+  .plain {
+    min-height: var(--size-touch);
+    /* Con la letra muy grande, un texto de dos renglones no toca los bordes. */
+    padding: var(--space-1) var(--space-3);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+
+  .plain:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* La acción principal: una sola por pantalla o por tarjeta. */
+  .primary {
+    composes: plain;
+    padding: var(--space-1) var(--space-4);
+    background: var(--color-accent-fill);
+    color: var(--color-on-accent);
+    font-weight: var(--weight-medium);
+    --pressed: var(--color-accent-fill-pressed);
+  }
+
+  .secondary {
+    composes: plain;
+    padding: var(--space-1) var(--space-4);
+    background: var(--color-neutral);
+    --pressed: var(--color-neutral-pressed);
+  }
+
+  /* Algo que se hace desde un renglón o un título, sin forma de botón. */
+  .link {
+    composes: plain;
+    padding: 0;
+    color: var(--color-accent);
+    font-weight: 600;
+    text-align: right;
+    --pressed: transparent;
+  }
+
+  .danger {
+    composes: secondary;
+    color: var(--color-danger);
+  }
+
+  /* La acción de una fila. Se ve más baja, y se puede tocar en toda la altura de siempre. */
+  .tinted {
+    composes: plain;
+    position: relative;
+    min-height: 2.125rem;
+    padding: 0 var(--space-3);
+    background: var(--color-neutral);
+    border-radius: 999px;
+    --pressed: var(--color-neutral-pressed);
+  }
+
+  .tinted::after {
+    position: absolute;
+    inset: calc((2.125rem - var(--size-touch)) / 2) 0;
+    content: "";
+  }
+
+  /* Solo un dibujo. Lleva `aria-label`. */
+  .icon {
+    composes: plain;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    padding: 0;
+    color: var(--color-text-muted);
+  }
+}

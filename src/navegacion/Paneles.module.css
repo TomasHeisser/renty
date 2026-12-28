@@ -1,0 +1,83 @@
+.lista {
+  display: contents;
+}
+
+.dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-pane);
+  margin-left: var(--size-sidebar);
+}
+
+/* La lista se desplaza con la página, y el detalle por su cuenta: ninguno mueve al otro. */
+.detalle {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--color-border);
+  /* Se mueve solo al abrirlo: al pasar de una fila a otra, el cambio es inmediato. */
+  transition:
+    transform var(--duration-move) var(--ease-move),
+    opacity 160ms ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+.velo {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  background: var(--color-scrim);
+  transition: opacity 200ms ease;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.afuera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  --pressed: transparent;
+}
+
+.velo .afuera:not(:disabled):active {
+  transform: none;
+}
+
+.hoja {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + 1.25rem) 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-bg);
+  border-radius: 1.125rem 1.125rem 0 0;
+  box-shadow: var(--shadow-floating);
+  outline: 0;
+  transition: transform 340ms var(--ease-move);
+
+  @starting-style {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja,
+  .detalle {
+    transition: opacity 160ms ease;
+
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
