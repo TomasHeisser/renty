@@ -1,0 +1,57 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`las cuentas siguen dando lo mismo > cobrar, pagar, cargar y corregir, en cualquier orden 1`] = `
+[
+  "211a136b4d50",
+  "d0bfd0eff647",
+  "eb9aa74f4f69",
+  "c82d585d7043",
+  "51163cbc33aa",
+  "9f897c81c6ba",
+  "13c94b0ac291",
+  "3cb3cd5da8d3",
+]
+`;
+
+exports[`las cuentas siguen dando lo mismo > el reparto del gas 1`] = `
+[
+  "e48f95dba2fc",
+  "e0c8b23b42b2",
+  "13633edf5cef",
+  "779083cf59c2",
+  "4d22a51f267e",
+  "6da6e9a84bf7",
+  "b888b8ed0786",
+  "0716753f3202",
+  "a85363d833f7",
+  "5552d33eb2b0",
+]
+`;
+
+exports[`las cuentas siguen dando lo mismo > los alquileres de cada mes 1`] = `
+[
+  "587eee1c052f",
+  "01f5e6e1ea9f",
+  "2b714d414cf0",
+  "f9c2fd066380",
+  "5667423db886",
+  "2b6e428c972a",
+]
+`;
+
+exports[`las cuentas siguen dando lo mismo > los días de cada inquilino y cómo se dividen la boleta 1`] = `
+[
+  "d0c4750fd86d",
+  "d66bd65a5783",
+  "6c4ebf716707",
+  "5d539f18a908",
+  "0e6550f7d4e7",
+  "52cc36434445",
+  "91481811c1be",
+  "6c39698d6c7d",
+  "5cad3130adb2",
+  "58a6a632708c",
+]
+`;
+
+exports[`las cuentas siguen dando lo mismo > los pasajes entre el banco y el efectivo no cambian el total 1`] = `"3256fb5ce3b1"`;
