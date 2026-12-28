@@ -5,6 +5,7 @@ import botones from '../comun/botones.module.css'
 import { Confirmar } from '../comun/Confirmar.tsx'
 import { FilaElegir, FilaOpciones } from '../comun/campos.tsx'
 import { useHoy } from '../comun/dia.ts'
+import { descargarExcel } from '../comun/excel.ts'
 import { haceCuanto } from '../comun/hace.ts'
 import { Grupo, libro, Renglon } from '../comun/libro.tsx'
 import { hayEnCamino } from '../comun/sincronia.ts'
@@ -12,6 +13,7 @@ import { ponerTema, TEMAS, useTema } from '../comun/tema.ts'
 import { guardarGeneral } from '../dominio/ajustes.ts'
 import { personas } from '../dominio/contratos.ts'
 import { fechaLarga } from '../dominio/fechas.ts'
+import { aHojas } from '../dominio/hojas.ts'
 import { plataEntera } from '../dominio/plata.ts'
 import { ocupacionDelDia } from '../dominio/reparto.ts'
 import { plural } from '../dominio/textos.ts'
@@ -36,6 +38,14 @@ export function Configuracion({ email }: { email: string }) {
       await almacen.pedir({ tipo: 'respaldo' })
     } catch (error) {
       avisar({ texto: error instanceof Error ? error.message : 'No se pudo pedir.', esError: true })
+    }
+  }
+
+  async function descargar() {
+    try {
+      await descargarExcel(aHojas(datos), `Renty ${hoy}.xlsx`)
+    } catch {
+      avisar({ texto: 'No se pudo preparar el archivo.', esError: true })
     }
   }
 
@@ -117,6 +127,11 @@ export function Configuracion({ email }: { email: string }) {
             }
             alTocar={respaldar}
             deshabilitado={respaldando}
+          />
+          <Renglon
+            titulo={<span className={libro.verde}>Descargar Excel</span>}
+            sub="Todos los datos, con una hoja por lista"
+            alTocar={descargar}
           />
         </Grupo>
         <Grupo

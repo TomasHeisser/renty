@@ -11,7 +11,7 @@ La usa una sola persona, con sus datos. Este repositorio tiene solo el código: 
 - **Contratos** con aumentos por índice (ICL), renovaciones, entradas y salidas.
 - **Cierre del mes:** compara lo que hay con lo que debería haber.
 - **Resumen** del mes y del año, y alquileres contra la inflación.
-- **Deshacer** cualquier cambio, y un respaldo diario en Drive.
+- **Deshacer** cualquier cambio, un respaldo diario en Drive y todos los datos en Excel.
 
 ## Cómo está armada
 

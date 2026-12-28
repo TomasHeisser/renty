@@ -189,6 +189,26 @@ for (const modo of ['iphone', 'mac']) {
     await p.getByText(/resultado/).waitFor()
   })
 }
+caso('mac: descargar el Excel', async () => {
+  const p = await abrir('mac', '/configuracion')
+  const [archivo] = await Promise.all([
+    p.waitForEvent('download'),
+    boton(p, /Descargar Excel/).click(),
+  ])
+  // En Linux, el navegador cambia el espacio por un guion bajo.
+  assert.match(archivo.suggestedFilename(), /^Renty[ _]2026-12-20\.xlsx$/)
+})
+caso('iphone: el Excel se comparte', async () => {
+  const p = await abrir('iphone', '/configuracion')
+  await p.evaluate(() => {
+    navigator.canShare = () => true
+    navigator.share = async ({ files }) => {
+      document.title = `${files[0].name}, ${files[0].size > 10_000}`
+    }
+  })
+  await boton(p, /Descargar Excel/).click()
+  await p.waitForFunction(() => document.title === 'Renty 2026-12-20.xlsx, true')
+})
 let mal = 0
 await Promise.all(
   Array.from({ length: 4 }, async () => {

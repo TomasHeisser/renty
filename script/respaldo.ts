@@ -1,7 +1,8 @@
+import type { Escrita, HojaNueva } from '../src/dominio/hojas.ts'
 import { CARPETA_RESPALDOS } from './archivos.ts'
 import { contarEstado, guardar, leerLista, leerTodo } from './base.ts'
 import type { Planilla } from './google.ts'
-import { aHojas, deHoja, HOJA_DATOS, type HojaNueva } from './hojas.ts'
+import { deHoja, HOJA_DATOS, hojasDelRespaldo } from './hojas.ts'
 
 const NOMBRE = 'Renty · Respaldo'
 const PLANILLA = 'respaldoPlanilla'
@@ -17,6 +18,9 @@ const NO_BAJAN = [
   'historial',
 ] as const
 const FORMATOS = { texto: '@', plata: '"$"#,##0.00', fecha: 'dd/mm/yyyy', numero: '0.##' }
+
+/** Un texto que empieza así, Sheets lo toma como una fórmula. */
+const sinFormula = (v: Escrita) => (typeof v === 'string' && /^[=+@'-]/.test(v) ? `'${v}` : v)
 
 const propiedades = () => PropertiesService.getScriptProperties()
 
@@ -37,7 +41,7 @@ export function respaldar(): string {
     planilla.setSpreadsheetLocale('es_AR')
     DriveApp.getFileById(planilla.getId()).moveTo(DriveApp.getFolderById(CARPETA_RESPALDOS))
   }
-  escribir(planilla, aHojas(datos))
+  escribir(planilla, hojasDelRespaldo(datos))
   propiedades().setProperty(CUANTOS, JSON.stringify(cuantos))
   contarEstado('respaldo', { cuando: Date.now(), link: planilla.getUrl() })
   return 'Respaldo al día.'
@@ -76,7 +80,7 @@ function llenar(planilla: Planilla, { nombre, formas, filas, oculta }: HojaNueva
   formas.forEach((forma, columna) => {
     hoja.getRange(1, columna + 1, alto, 1).setNumberFormat(FORMATOS[forma])
   })
-  hoja.getRange(1, 1, alto, ancho).setValues(filas)
+  hoja.getRange(1, 1, alto, ancho).setValues(filas.map((fila) => fila.map(sinFormula)))
   hoja.getRange(1, 1, 1, ancho).setFontWeight('bold')
   hoja.setFrozenRows(1)
   if (oculta) hoja.hideSheet()

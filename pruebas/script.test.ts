@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aSimple, aValor } from '../script/base.ts'
-import { aHojas, deHoja, HOJA_DATOS } from '../script/hojas.ts'
+import { deHoja, HOJA_DATOS, hojasDelRespaldo } from '../script/hojas.ts'
 import { incorporar, leerPdf, type Origen, pedirPdf } from '../script/incorporar.ts'
 import {
   cuotasDelMailEpe,
@@ -232,7 +232,7 @@ describe('qué hace con cada boleta', () => {
 
 describe('respaldo', () => {
   it('se puede volver a cargar tal cual', () => {
-    const hojas = aHojas(datos)
+    const hojas = hojasDelRespaldo(datos)
     for (const h of hojas) {
       expect(h.filas.every((fila) => fila.length === h.formas.length)).toBe(true)
     }
