@@ -195,7 +195,8 @@ caso('mac: descargar el Excel', async () => {
     p.waitForEvent('download'),
     boton(p, /Descargar Excel/).click(),
   ])
-  assert.equal(archivo.suggestedFilename(), 'Renty 2026-12-20.xlsx')
+  // En Linux, el navegador cambia el espacio por un guion bajo.
+  assert.match(archivo.suggestedFilename(), /^Renty[ _]2026-12-20\.xlsx$/)
 })
 caso('iphone: el Excel se comparte', async () => {
   const p = await abrir('iphone', '/configuracion')
