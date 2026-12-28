@@ -1,0 +1,45 @@
+/* En papel manda esto sobre lo de cada pantalla: por eso los !important. */
+/* biome-ignore-all lint/complexity/noImportantStyles: ver arriba. */
+@media print {
+  :root {
+    color-scheme: only light !important;
+    --color-bg: #fff;
+    --color-surface: #fff;
+    --size-sidebar: 0rem;
+  }
+
+  nav,
+  button,
+  [data-no-imprimir] {
+    display: none !important;
+  }
+
+  main {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  main > header {
+    margin: 0 !important;
+    padding: 0 0 1rem !important;
+  }
+
+  main > header svg {
+    display: none;
+  }
+
+  /* Un título no queda solo al pie de una hoja. */
+  h2 {
+    break-after: avoid;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  @page {
+    margin: 18mm 16mm;
+  }
+}

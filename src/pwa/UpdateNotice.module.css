@@ -1,0 +1,7 @@
+.notice {
+  composes: aviso from "../comun/Avisador.module.css";
+}
+
+.button {
+  composes: primary from "../comun/botones.module.css";
+}
