@@ -1,0 +1,65 @@
+.anio {
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.vista {
+  max-width: 20rem;
+}
+
+.meses {
+  font-size: var(--text-sm);
+}
+
+.meses :is(th, td):first-child {
+  padding-left: var(--pad-row);
+}
+
+.meses :is(th, td):last-child {
+  padding-right: var(--pad-row);
+}
+
+.corto {
+  display: none;
+}
+
+/* En un teléfono entran cuatro columnas con el mes abreviado. */
+@container (width < 26rem) {
+  .corto {
+    display: inline;
+  }
+
+  .largo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .meses :is(th, td) {
+    padding-inline: 0.25rem;
+  }
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .meses {
+    font-size: 0.9375rem;
+  }
+
+  .meses :is(th, td):first-child {
+    padding-left: 0;
+  }
+
+  .meses :is(th, td):last-child {
+    padding-right: 0;
+  }
+}
+
+/* En papel va solo el resumen, siempre en claro. */
+@media print {
+  .noSeImprime {
+    display: none;
+  }
+}

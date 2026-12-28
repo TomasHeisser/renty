@@ -1,0 +1,83 @@
+.figura {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--pad-row);
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.leyenda b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.serie::before {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.1875rem;
+  margin-right: 0.375rem;
+  vertical-align: middle;
+  background: var(--trazo);
+  border-radius: 2px;
+  content: "";
+}
+
+[data-serie="0"] {
+  --trazo: var(--color-accent);
+}
+
+[data-serie="1"] {
+  --trazo: var(--color-line-2);
+}
+
+.grafico {
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+  /* Se recorre con el dedo de costado, y la pantalla sigue bajando. */
+  touch-action: pan-y;
+}
+
+.linea {
+  fill: none;
+  stroke: var(--trazo);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.punto {
+  fill: var(--trazo);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.eje {
+  stroke: var(--color-border);
+}
+
+.cruz {
+  stroke: var(--color-rule);
+}
+
+.texto {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .figura {
+    padding-inline: 0;
+  }
+
+  .punto {
+    stroke: var(--color-bg);
+  }
+}
