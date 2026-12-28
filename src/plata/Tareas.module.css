@@ -1,0 +1,11 @@
+.tarea {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.tarea[aria-current] {
+  background: var(--color-chosen);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+  font-weight: 600;
+  --pressed: var(--color-chosen);
+}

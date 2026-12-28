@@ -1,0 +1,8 @@
+.renglon {
+  font-weight: var(--weight-medium);
+}
+
+.icono {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}

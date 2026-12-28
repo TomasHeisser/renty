@@ -1,0 +1,44 @@
+.main {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 46rem;
+  padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--space-4);
+  /* Si los datos llegan enseguida, no se llega a ver. */
+  animation: aparecer 200ms 150ms ease both;
+}
+
+.main > div {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.main > .titulo {
+  width: 12rem;
+  height: 2rem;
+  background: var(--color-track);
+}
+
+.alta {
+  height: 11rem;
+}
+
+.baja {
+  height: 3.125rem;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (width >= 64rem) and (height >= 30rem) {
+  .main {
+    margin-left: var(--size-sidebar);
+    padding: var(--space-6) 2.5rem;
+  }
+
+  .main > div {
+    background: var(--color-pressed);
+  }
+}
