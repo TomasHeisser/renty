@@ -1,0 +1,35 @@
+# Datos personales y planillas: nunca se versionan
+/privado/
+CLAUDE.local.md
+*.pdf
+*.xlsx
+*.xls
+*.csv
+*.ods
+
+# Datos propios y credenciales
+.env
+.env.*
+!.env.example
+.clasprc.json
+script/.clasp.json
+*service-account*.json
+*.pem
+*.key
+
+# Dependencias y lo que se genera
+node_modules
+dist/
+coverage/
+script/listo/
+firebase.json
+firestore/publicadas.rules
+.firebase/
+*-debug.log
+*.tsbuildinfo
+
+# Sistema y editor
+.DS_Store
+.idea/
+.vscode/
+.claude/
