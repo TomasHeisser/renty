@@ -1,0 +1,247 @@
+.velo {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  background: var(--color-scrim);
+  transition: opacity 200ms ease;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.afuera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  --pressed: transparent;
+}
+
+.velo .afuera:not(:disabled):active {
+  transform: none;
+}
+
+.panel {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: calc(100% - env(safe-area-inset-top) - 1.25rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-4) env(safe-area-inset-bottom);
+  background: var(--color-bg);
+  border-radius: 1.125rem 1.125rem 0 0;
+  box-shadow: var(--shadow-floating);
+  outline: 0;
+  transition:
+    transform 320ms var(--ease-move),
+    opacity 160ms ease;
+
+  @starting-style {
+    transform: translateY(100%);
+  }
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+}
+
+.cabeza h2 {
+  flex: 1;
+}
+
+.boton {
+  composes: icon from "../comun/botones.module.css";
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.cuentas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+}
+
+.cuenta {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.cuenta label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.cuenta input {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-control);
+  font-size: max(1.125rem, 16px);
+  font-weight: 600;
+}
+
+.cuenta input[aria-invalid] {
+  border-color: var(--color-danger);
+}
+
+.cuenta p {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.cuenta .mal {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.totales {
+  margin: 0;
+  padding: var(--space-2) 0;
+  border-block: 1px solid var(--color-border);
+}
+
+.totales > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.totales dt {
+  color: var(--color-text-muted);
+}
+
+.totales dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.diferencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.diferencia strong {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.diferencia[data-falta] strong {
+  color: var(--color-danger);
+}
+
+.nota {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.nota::first-letter {
+  text-transform: uppercase;
+}
+
+.panel .form > :last-child {
+  padding-bottom: var(--space-4);
+}
+
+/* En el teléfono es una hoja: adentro no hay barra que esquivar. */
+.panel :global([class*="pie"]) {
+  position: static;
+  padding: var(--space-1) 0;
+}
+
+.minimo {
+  composes: plain from "../comun/botones.module.css";
+  position: fixed;
+  z-index: 3;
+  bottom: calc(var(--size-bar) + var(--gap-bar) + var(--space-3));
+  left: max(var(--space-3), env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-3));
+  background: var(--color-glass);
+  border-radius: 999px;
+  box-shadow: var(--shadow-glass);
+  font-size: 0.875rem;
+  -webkit-backdrop-filter: var(--filter-glass);
+  backdrop-filter: var(--filter-glass);
+}
+
+/* Al cargar algo taparía Guardar, y con el teclado abierto, lo que se escribe. */
+@media (width < 64rem) or (height < 30rem) {
+  :global(:root:has(main[data-tarea])) .minimo,
+  :global(:root[data-teclado]) .minimo {
+    display: none;
+  }
+
+  :global(:root):has(.velo) {
+    overflow: hidden;
+  }
+}
+
+/* En la computadora queda al costado, y se puede seguir usando la app. */
+@media (width >= 64rem) and (height >= 30rem) {
+  .velo {
+    inset: auto var(--space-5) var(--space-5) auto;
+    width: 25rem;
+    background: none;
+  }
+
+  .afuera {
+    display: none;
+  }
+
+  .panel {
+    position: static;
+    max-height: calc(100dvh - 2.5rem);
+    padding: var(--space-4) var(--space-5) 0;
+    background: light-dark(#fff, #131d18);
+    border-radius: 1rem;
+    box-shadow:
+      0 0 0 1px var(--color-border),
+      var(--shadow-floating);
+    /* Sale del rincón donde queda al minimizarlo. */
+    transform-origin: 100% 100%;
+    transition:
+      transform 200ms var(--ease-out),
+      opacity 160ms ease;
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
+  .minimo {
+    right: var(--space-5);
+    bottom: var(--space-5);
+    left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    @starting-style {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
