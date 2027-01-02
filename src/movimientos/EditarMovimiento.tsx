@@ -18,7 +18,7 @@ import { useHoy } from '../comun/dia.ts'
 import { Grupo, Renglon, RenglonTilde, Vacio } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
 import { useBorrador } from '../comun/useBorrador.ts'
-import { type Correccion, corregir, textoMovida } from '../dominio/cobros.ts'
+import { type Correccion, corregir, faltaCobrar, textoMovida } from '../dominio/cobros.ts'
 import { avisoDeInicio } from '../dominio/cuentas.ts'
 import {
   ddmm,
@@ -30,7 +30,7 @@ import {
   sumarMeses,
 } from '../dominio/fechas.ts'
 import { partirConcepto, raizDe } from '../dominio/lista.ts'
-import { leerPlata, plataEnCampo } from '../dominio/plata.ts'
+import { leerPlata, plataEnCampo, plataEntera } from '../dominio/plata.ts'
 import { categoriasDe } from '../dominio/sugerencias.ts'
 import {
   Aviso,
@@ -77,6 +77,7 @@ function Editor({ datos, m }: { datos: Datos; m: Movimiento }) {
   const { valores: v, cambio, poner, terminar } = useBorrador(`editor:${m.id}`, inicial, titulo)
   const [reviso, setReviso] = useState(false)
   const [enCerrado, setEnCerrado] = useState(false)
+  const [dejarSaldo, setDejarSaldo] = useState(true)
   // Si cambió desde otro dispositivo, lo escrito queda, pero hay que volver a confirmarlo.
   const [visto, setVisto] = useState(m.v)
   if (visto !== m.v) {
@@ -102,6 +103,9 @@ function Editor({ datos, m }: { datos: Datos; m: Movimiento }) {
       if (monto !== null && monto !== m.monto) correccion.monto = monto
     } else Object.assign(correccion, { [clave]: v[clave] })
   }
+
+  const faltan = seMovio && correccion.monto ? faltaCobrar(datos, m, correccion.monto) : 0
+  if (faltan && dejarSaldo) correccion.dejarSaldo = true
 
   // Lo que va a pasar al guardar, para mostrarlo antes.
   let cerrados: Mes[] = []
@@ -162,6 +166,16 @@ function Editor({ datos, m }: { datos: Datos; m: Movimiento }) {
           // Lo que viene con centavos y no se toca, queda igual.
           exacto={v.monto === inicial.monto}
         />
+        {faltan > 0 && (
+          <Grupo>
+            <RenglonTilde
+              tildado={dejarSaldo}
+              alCambiar={setDejarSaldo}
+              titulo={`Dejar ${plataEntera(faltan)} pendientes`}
+              sub={dejarSaldo ? 'Si fue una rebaja, destildalo' : 'No queda debiendo nada'}
+            />
+          </Grupo>
+        )}
         <Opciones
           nombre="Estado"
           opciones={[
