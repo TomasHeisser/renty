@@ -25,7 +25,7 @@ const DIA = 24 * HORA
 
 /** Lo que trabaja por detrás falla en silencio: si hace rato que no hace lo suyo, se dice. */
 export function avisosDelServicio(
-  { mail, respaldo }: { mail?: { cuando: number }; respaldo?: { cuando: number } },
+  { mail, respaldo }: { mail?: { cuando: number }; respaldo?: { cuando?: number; error?: string } },
   ahora = Date.now(),
 ): Aviso[] {
   const avisos: Aviso[] = []
@@ -33,7 +33,8 @@ export function avisosDelServicio(
     avisos.push({ id, texto, ir: '/configuracion', urgente: true })
   if (mail && ahora - mail.cuando > DIA)
     viejo('sin-mail', 'Hace más de un día que no se lee el mail')
-  if (respaldo && ahora - respaldo.cuando > 3 * DIA) {
+  if (respaldo?.error) viejo('sin-respaldo', 'No se pudo hacer el último respaldo')
+  else if (respaldo?.cuando && ahora - respaldo.cuando > 3 * DIA) {
     viejo('sin-respaldo', 'Hace más de tres días que no se hace el respaldo')
   }
   return avisos

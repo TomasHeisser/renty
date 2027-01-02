@@ -33,13 +33,14 @@ export function cadaMinuto(ahora = new Date()) {
   if (!turno.tryLock(0)) return
   try {
     for (const pedido of pedidosPendientes()) atender(pedido)
-    if (toca('ultimoMail', HORA)) revisarMail(false)
+    // Si falla el mail, el respaldo se hace igual.
+    if (toca('ultimoMail', HORA)) intentar(() => revisarMail(false))
     const hoy = hoyEs(ahora)
     const respaldado = propiedades().getProperty('diaDelRespaldo') === hoy
     if (!respaldado && ahora.getHours() >= HORA_DEL_RESPALDO && toca('ultimoRespaldo', HORA)) {
-      respaldar()
-      borrarPedidosViejos()
+      respaldar(hoy)
       propiedades().setProperty('diaDelRespaldo', hoy)
+      borrarPedidosViejos()
     }
   } catch (error) {
     // Se vuelve a probar solo. Si dura, la app muestra que hace rato no se revisa el mail.
@@ -50,6 +51,14 @@ export function cadaMinuto(ahora = new Date()) {
 }
 
 const motivo = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+function intentar(hacer: () => void) {
+  try {
+    hacer()
+  } catch (error) {
+    console.error(motivo(error))
+  }
+}
 
 function atender({ id, dato }: Leido) {
   const { pdf, ...pedido } = dato as {
@@ -74,7 +83,7 @@ function atender({ id, dato }: Leido) {
     } else if (pedido.tipo === 'buscar') {
       responder('hecho', revisarMail(true))
       propiedades().setProperty('ultimoMail', String(Date.now()))
-    } else if (pedido.tipo === 'respaldo') responder('hecho', respaldar())
+    } else if (pedido.tipo === 'respaldo') responder('hecho', respaldar(hoyEs()))
     else responder('error', 'No sé hacer eso.')
   } catch (error) {
     console.error(motivo(error))
@@ -105,4 +114,4 @@ export function apagar(): string {
   return 'Apagado.'
 }
 
-export const restaurar = () => volverAlRespaldo()
+export const restaurar = () => volverAlRespaldo(hoyEs())

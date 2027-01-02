@@ -8,7 +8,7 @@
 | Código ajeno en la página | Política de contenido estricta, sin scripts de terceros salvo el ingreso de Google |
 | Una dependencia vulnerable | Versiones fijadas, Dependabot, CodeQL y rechazo de las que traen fallas altas |
 | Se filtra un dato propio | Los datos propios se ponen al publicar y nunca están en el código. GitHub bloquea las claves al subir |
-| Se borra algo por error | Todo se puede deshacer, borrar deja una marca y hay un respaldo diario |
+| Se borra algo por error | Todo se puede deshacer, borrar deja una marca y hay un respaldo por día, con su fecha |
 | El script toca de más en el mail | Solo lee los mails de los proveedores y les pone una etiqueta. Nunca borra ni manda |
 | Un texto se vuelve fórmula en el respaldo | Se guarda siempre como texto |
 
