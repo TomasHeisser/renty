@@ -142,20 +142,22 @@ class Filas {
 
   /**
    * Lo que se cobró de menos pasa al saldo, y lo de más se le descuenta: el total no cambia. Devuelve
-   * cuánto entró por encima del total.
+   * cómo quedó, para decirlo.
    */
-  llevarAlSaldo(m: Movimiento, diferencia: number): number {
+  llevarAlSaldo(m: Movimiento, diferencia: number): string {
     const grupo = this.lista.filter((x) => raizDe(x) === raizDe(m))
     const saldo = grupo.find((x) => x.estado === 'Pendiente')
-    if (!saldo || saldo.montoAMano) return 0
+    if (!saldo || saldo.montoAMano) return ''
     const queda = saldo.monto + diferencia
     if (queda >= TOLERANCIA) {
       saldo.monto = queda
-      return 0
+      return ` · el saldo queda en ${plataEntera(queda)}`
     }
     this.lista = this.lista.filter((x) => x !== saldo)
     if (grupo.length === 2) m.parteDe = ''
-    return queda <= -TOLERANCIA ? -queda : 0
+    return queda <= -TOLERANCIA
+      ? ` · son ${plataEntera(-queda)} más que el total`
+      : ' · ya no queda saldo'
   }
 
   cambios(): Cambio[] {
@@ -635,10 +637,10 @@ export function corregir(
   }
 
   const { ajustes, cerrados } = efectoEnCerrados(datos, antes, m, permitirCerrado)
-  const deMas =
+  const delSaldo =
     m.parteDe && queda && hecho(antes) && cambiaMonto
       ? filas.llevarAlSaldo(m, antes.monto - m.monto)
-      : 0
+      : ''
   if (m.parteDe && queda) {
     filas.marcarParte(m.parteDe)
     filas.juntar()
@@ -649,7 +651,7 @@ export function corregir(
     cambios,
     cerrados,
     movida,
-    mensaje: `${sinSaldo(m.concepto)}: guardado${deMas ? ` · son ${plataEntera(deMas)} más que el total` : ''}${movida ? ` · ${textoMovida(movida)}` : ''}`,
+    mensaje: `${sinSaldo(m.concepto)}: guardado${delSaldo}${movida ? ` · ${textoMovida(movida)}` : ''}`,
   }
 }
 

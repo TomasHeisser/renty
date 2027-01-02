@@ -45,7 +45,9 @@ describe('corregir algo que se cobró en partes', () => {
 
   it('si entró menos, lo que falta pasa al saldo', () => {
     const { d, id, total } = conSaldo()
-    const c = hacer(d, corregir(d, id, { monto: pesos(150_000) }))
+    const plan = corregir(d, id, { monto: pesos(150_000) })
+    expect(plan.mensaje).toContain('el saldo queda en $')
+    const c = hacer(d, plan)
     expect(debe(c, id)).toBe(total)
     expect(saldoDe(c, id)?.monto).toBe(total - pesos(150_000))
   })
