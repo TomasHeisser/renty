@@ -15,10 +15,11 @@ const caso = (n, f) => casos.push([n, f])
 const datos = (p) => p.evaluate(() => window.rentyDemo.leer().datos)
 const foto = (d) =>
   JSON.stringify(d.movimientos.map(({ v, ...m }) => m).sort((a, z) => a.id.localeCompare(z.id)))
-async function abrir(modo, ruta) {
+async function abrir(modo, ruta, { quieto = false } = {}) {
   const ctx = await b.newContext({
     ...(modo === 'mac' ? { viewport: { width: 1440, height: 900 } } : devices['iPhone 13']),
     locale: 'es-AR',
+    reducedMotion: quieto ? 'reduce' : 'no-preference',
   })
   const p = await ctx.newPage()
   p.setDefaultTimeout(5000)
@@ -33,6 +34,24 @@ async function abrir(modo, ruta) {
 }
 const boton = (p, n) => p.getByRole('button', { name: n })
 for (const modo of ['iphone', 'mac']) {
+  caso(`${modo}: con movimiento reducido no se mueve nada`, async () => {
+    const p = await abrir(modo, '/cierre', { quieto: true })
+    await p.evaluate(() => {
+      window.movido = []
+      document.addEventListener('transitionrun', ({ propertyName, target }) => {
+        if (propertyName === 'transform') window.movido.push(target.className || target.tagName)
+      })
+    })
+    await p.getByLabel('Banco').fill('1690000')
+    await p.getByLabel('Efectivo').fill('498000')
+    await p.getByText('Cerrarlo antes de que termine').click()
+    await boton(p, 'Cerrar diciembre y preparar enero').click()
+    await p.getByRole('dialog').getByRole('button', { name: 'Cerrar diciembre' }).click()
+    await p.getByText('Reabrir diciembre').waitFor()
+    await boton(p, 'Cerrar aviso').click()
+    await p.waitForTimeout(250)
+    assert.deepEqual(await p.evaluate(() => window.movido), [])
+  })
   caso(`${modo}: gasto nuevo desde Movimientos, vuelve y se deshace`, async () => {
     const p = await abrir(modo, '/movimientos')
     const antes = foto(await datos(p))

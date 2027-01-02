@@ -5,10 +5,12 @@ import { CampoPlata } from '../comun/CampoPlata.tsx'
 import { Pie } from '../comun/campos.tsx'
 import { useHoy } from '../comun/dia.ts'
 import { Monto } from '../comun/Monto.tsx'
+import { useAfuera } from '../comun/useAfuera.ts'
 import { comparar, guardarControl, textoDiferencia, ultimoControl } from '../dominio/cierre.ts'
 import { esCero, esperadoHoy, mesDeControl } from '../dominio/cuentas.ts'
 import { fechaLarga, mesDe, nombreCorto } from '../dominio/fechas.ts'
 import { leerPlata, plataEnCampo, plataEntera } from '../dominio/plata.ts'
+import { useAncho } from '../navegacion/useAncho.ts'
 import { useAbrirSaldos, useCerrarSaldos, useSaldosAbierto } from './abrirSaldos.ts'
 import styles from './Saldos.module.css'
 
@@ -53,6 +55,8 @@ function Panel({ cerrar }: { cerrar: () => void }) {
   const [escrito, setEscrito] = useState(borrador ?? inicial)
   const [reviso, setReviso] = useState(false)
   const caja = useRef<HTMLDivElement>(null)
+  const afuera = useAfuera(cerrar)
+  const ancho = useAncho()
   const cambio = escrito.banco !== inicial.banco || escrito.efectivo !== inicial.efectivo
 
   useEffect(() => {
@@ -111,11 +115,13 @@ function Panel({ cerrar }: { cerrar: () => void }) {
         tabIndex={-1}
         aria-hidden="true"
         className={styles.afuera}
-        onClick={cerrar}
+        onClick={afuera}
       />
       <div
         ref={caja}
         role="dialog"
+        // En la computadora queda al costado y se puede seguir usando la app.
+        aria-modal={ancho ? undefined : true}
         aria-label="Controlar saldos"
         tabIndex={-1}
         className={styles.panel}

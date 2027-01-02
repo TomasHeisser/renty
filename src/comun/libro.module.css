@@ -282,6 +282,12 @@ summary.renglon {
   transform: rotate(90deg);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .plegado > summary .flecha {
+    transition: none;
+  }
+}
+
 .plegado > div > * + * {
   border-top: 1px solid var(--color-border);
 }

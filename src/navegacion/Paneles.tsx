@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type Location, Routes, useLocation } from 'react-router'
+import { useAfuera } from '../comun/useAfuera.ts'
 import styles from './Paneles.module.css'
 import { ContextoPanel } from './panel.ts'
 import { esDetalle, esHoja, esTarea, seccionDe } from './rutas.ts'
@@ -65,6 +66,7 @@ function Hoja({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const volver = useVolver(seccionDe(pathname))
   const caja = useRef<HTMLDivElement>(null)
+  const afuera = useAfuera(volver)
   // El foco entra a la hoja: lo de atrás no se puede usar mientras está abierta.
   useEffect(() => {
     // Si ya se tocó un campo, el foco se queda ahí.
@@ -78,7 +80,7 @@ function Hoja({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className={styles.afuera}
         aria-hidden="true"
-        onClick={volver}
+        onClick={afuera}
       />
       <div
         ref={caja}

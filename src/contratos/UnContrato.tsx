@@ -130,7 +130,7 @@ function Ficha({ c, datos, hoy }: FormProps) {
               to={`/contratos/${c.id}?hacer=monto`}
               state={desdeAca}
               className={botones.link}
-              style={{ textDecoration: 'none' }}
+              style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}
             >
               Agregar
             </Link>
