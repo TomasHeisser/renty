@@ -102,6 +102,10 @@ const CON_TILDE: Record<string, string> = {
   U: 'Ú',
 }
 
+/** La letra de un código. Si no es de ninguna, un espacio. */
+const letra = (codigo: number) =>
+  codigo > 0x10ffff || (codigo >= 0xd800 && codigo <= 0xdfff) ? ' ' : String.fromCodePoint(codigo)
+
 /** El texto de un HTML, en una sola línea. */
 export const textoDeHtml = (html: string) =>
   html
@@ -109,7 +113,7 @@ export const textoDeHtml = (html: string) =>
     .replace(/<(style|script|head|title)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&#160;|&zwnj;|&#8203;/gi, ' ')
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#(\d+);/g, (_, n: string) => letra(Number(n)))
     .replace(/&([aeiou])acute;/gi, (_, v: string) => CON_TILDE[v] ?? v)
     .replace(/&ntilde;/g, 'ñ')
     .replace(/&Ntilde;/g, 'Ñ')
@@ -130,7 +134,8 @@ export function linkDeFactura(proveedor: Proveedor, html: string): string {
   const enlaces = /<a\b[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi
   for (const m of html.matchAll(enlaces)) {
     const url = (m[1] ?? m[2] ?? '').replace(/&amp;/g, '&').trim()
-    const sitio = /^https?:\/\/([^/?#:]+)/i.exec(url)?.[1]?.toLowerCase()
+    // Todo lo que hay hasta la primera barra: un usuario o un puerto pueden esconder otro sitio.
+    const sitio = url.includes('\\') ? '' : /^https?:\/\/([^/?#]+)/i.exec(url)?.[1]?.toLowerCase()
     if (sitio && sitio === SITIOS[proveedor] && /ver factura/i.test(textoDeHtml(m[3] ?? ''))) {
       return url
     }
