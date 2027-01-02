@@ -175,10 +175,11 @@ function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
   const listo = vistas.every((v) => v.completa) && seCargan.length > 0 && mal.length === 0
   const gas = seCargan[0]?.p?.gas
 
-  async function enviar(evento: FormEvent) {
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (confirmar.length > 0 && !aunque) {
       setReviso(true)
+      irAlPrimerProblema(evento.currentTarget)
       return
     }
     const opciones = {
@@ -251,7 +252,7 @@ function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
               alCambiar={setAunque}
               titulo="Aceptar igual"
               sub={confirmar.join(' ')}
-              tonoSub={reviso && !aunque ? 'rojo' : undefined}
+              falta={reviso && !aunque}
             />
           </Grupo>
         )}
