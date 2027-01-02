@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useDatos, useFoto } from '../almacen/contexto.tsx'
 import botones from '../comun/botones.module.css'
 import { useHoy, useMes } from '../comun/dia.ts'
+import { IconoCategoria } from '../comun/Icono.tsx'
 import { Grupo, libro, Plegado, Renglon, RenglonAviso } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
 import { alternarMontos, useMontosOcultos } from '../comun/ocultar.ts'
@@ -80,7 +81,7 @@ export function Inicio() {
             <Acciones />
             <PorCobrar datos={datos} mes={mes} hoy={hoy} />
             <PorPagar datos={datos} mes={mes} hoy={hoy} />
-            <ElMes datos={datos} mes={mes} />
+            <ElMes datos={datos} mes={mes} enFila />
             <EnQueSeFue datos={datos} mes={mes} />
           </>
         )}
@@ -130,20 +131,27 @@ function Saldo({ datos, mes, hoy }: Parte) {
         ? `Control del ${ddmm(control.fecha)}: ${textoDiferencia(control.total)}`
         : 'Todavía sin controlar'
   return (
-    <Grupo>
-      <Renglon
-        forma="principal"
-        titulo="Saldo"
-        cuanto={<Monto centavos={saldo.banco + saldo.efectivo} privado />}
-      />
-      <Renglon forma="menor" titulo="Banco" cuanto={<Monto centavos={saldo.banco} privado />} />
-      <Renglon
-        forma="menor"
-        titulo="Efectivo"
-        cuanto={<Monto centavos={saldo.efectivo} privado />}
-      />
+    <section className={styles.saldo}>
+      <h2>Saldo</h2>
+      <strong>
+        <Monto centavos={saldo.banco + saldo.efectivo} privado />
+      </strong>
+      <dl className={styles.cuentas}>
+        <div>
+          <dt>Banco</dt>
+          <dd>
+            <Monto centavos={saldo.banco} privado />
+          </dd>
+        </div>
+        <div>
+          <dt>Efectivo</dt>
+          <dd>
+            <Monto centavos={saldo.efectivo} privado />
+          </dd>
+        </div>
+      </dl>
       {(esActual || saldo.origen === 'real') && (
-        <div className={`${libro.renglon} ${styles.pieSaldo}`}>
+        <div className={styles.pieSaldo}>
           <span
             className={`${libro.sub} ${control && !esCero(control.total) && control.total < 0 && saldo.origen !== 'real' ? libro.rojo : ''}`}
           >
@@ -156,7 +164,7 @@ function Saldo({ datos, mes, hoy }: Parte) {
           )}
         </div>
       )}
-    </Grupo>
+    </section>
   )
 }
 
@@ -315,6 +323,7 @@ function PorPagar({ datos, mes, hoy }: Parte) {
       {pendientes.map((m) => (
         <Renglon
           key={m.id}
+          icono={<IconoCategoria de={m.categoria} />}
           titulo={partirConcepto(m.concepto).titulo}
           sub={cuandoVence(m, hoy)}
           tonoSub={vencido(m, hoy) ? 'rojo' : undefined}
@@ -343,11 +352,41 @@ function PorPagar({ datos, mes, hoy }: Parte) {
   )
 }
 
-function ElMes({ datos, mes }: Omit<Parte, 'hoy'>) {
+function ElMes({ datos, mes, enFila }: Omit<Parte, 'hoy'> & { enFila?: boolean }) {
   const { entro, salio, neto } = elMes(datos, mes)
+  if (enFila) {
+    return (
+      <Grupo titulo="El mes">
+        <dl className={styles.elMes}>
+          <div>
+            <dt>Entró</dt>
+            <dd className={entro ? libro.verde : undefined}>
+              <Monto centavos={entro} privado />
+            </dd>
+          </div>
+          <div>
+            <dt>Salió</dt>
+            <dd>
+              {salio ? <Monto centavos={salio} signo="gasto" privado /> : <Monto centavos={0} />}
+            </dd>
+          </div>
+          <div>
+            <dt>Neto</dt>
+            <dd>
+              <Monto centavos={neto} signo="siempre" privado />
+            </dd>
+          </div>
+        </dl>
+      </Grupo>
+    )
+  }
   return (
     <Grupo titulo="El mes">
-      <Renglon titulo="Entró" cuanto={<Monto centavos={entro} privado />} />
+      <Renglon
+        titulo="Entró"
+        cuanto={<Monto centavos={entro} privado />}
+        tono={entro ? 'verde' : undefined}
+      />
       <Renglon
         titulo="Salió"
         cuanto={salio ? <Monto centavos={salio} signo="gasto" privado /> : <Monto centavos={0} />}

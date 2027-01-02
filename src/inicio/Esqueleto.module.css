@@ -37,8 +37,4 @@
     margin-left: var(--size-sidebar);
     padding: var(--space-6) 2.5rem;
   }
-
-  .main > div {
-    background: var(--color-pressed);
-  }
 }

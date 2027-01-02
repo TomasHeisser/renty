@@ -16,12 +16,79 @@
   flex: 1 1 6rem;
 }
 
+/* Lo principal de la pantalla va sin tarjeta, directo sobre el fondo. */
+.saldo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.saldo h2 {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
+}
+
+.saldo strong {
+  overflow-wrap: anywhere;
+  font-size: var(--text-balance);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+}
+
+.cuentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.cuentas > div {
+  display: flex;
+  gap: 0.3em;
+}
+
+.cuentas dd {
+  margin: 0;
+}
+
+/* Tres columnas. Si los montos o la letra son grandes, pasan al renglón de abajo. */
+.elMes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+  padding: var(--space-4) var(--pad-row);
+}
+
+.elMes > div {
+  flex: 1 0 auto;
+}
+
+.elMes dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.elMes dd {
+  margin: 0;
+  font-size: var(--text-amount);
+  font-weight: 600;
+}
+
 .pieSaldo {
-  min-height: 2.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  min-height: var(--size-touch);
 }
 
 .unidades th[scope="row"] {
-  padding: 0.6875rem var(--space-2) 0.6875rem 0;
+  padding: 0.6875rem var(--space-2) 0.6875rem var(--space-5);
   border-top: 1px solid var(--color-border);
   border-bottom: 0;
   color: var(--color-text);
@@ -49,11 +116,7 @@
 
   .avisos > * {
     width: auto;
-    border-radius: 0.625rem;
-  }
-
-  .pagar {
-    background: var(--color-neutral);
+    border-radius: var(--radius-control);
   }
 }
 

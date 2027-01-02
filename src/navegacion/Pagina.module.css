@@ -43,7 +43,7 @@
 /* Una sección empieza con su nombre en grande. Una pantalla interna, con Volver y el nombre chico. */
 .cabeza:not(:has(.volver)) h1 {
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -72,7 +72,7 @@
   position: fixed;
   inset: auto 0 0;
   height: calc(var(--size-bar) + var(--gap-bar) + var(--space-5));
-  background: linear-gradient(transparent, var(--color-bg) 85%);
+  background: linear-gradient(transparent, var(--color-bg-end) 85%);
   content: "";
   pointer-events: none;
 }
@@ -157,7 +157,7 @@
   }
 
   .main {
-    --pad-page: 2.5rem;
+    --pad-page: var(--space-8);
     margin-left: var(--size-sidebar);
     padding: 0 var(--pad-page) var(--space-8);
   }
@@ -195,11 +195,10 @@
   }
 
   .accion {
-    background: var(--color-neutral);
-    box-shadow: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    --pressed: var(--color-neutral-pressed);
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-edge);
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 
@@ -207,5 +206,54 @@
 @media (height < 30rem) {
   .cabeza {
     position: static;
+  }
+}
+
+/*
+ * En el teléfono, cada pantalla entra apenas desde el lado hacia el que se navega, y cargar algo crece
+ * desde el +. No se espera a que termine: ya se puede tocar.
+ */
+@media (width < 64rem) or (height < 30rem) {
+  .main[data-entra] > :not(.cabeza) {
+    animation: entrar var(--duration-move) var(--ease-move);
+  }
+
+  .main[data-entra="izquierda"] {
+    --desde: calc(-1 * var(--space-4));
+  }
+
+  .main[data-crece] {
+    animation: crecer var(--duration-move) var(--ease-move);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .main[data-entra] > :not(.cabeza),
+    .main[data-crece] {
+      animation: aparecer var(--duration-short) ease;
+    }
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateX(var(--desde, var(--space-4)));
+  }
+}
+
+@keyframes crecer {
+  from {
+    opacity: 0;
+    clip-path: circle(1.75rem at calc(100% - 2.75rem) calc(100dvh - 3rem));
+  }
+
+  to {
+    clip-path: circle(150dvh at calc(100% - 2.75rem) calc(100dvh - 3rem));
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
   }
 }

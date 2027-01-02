@@ -1,6 +1,6 @@
 .anio {
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -46,14 +46,6 @@
 @media (width >= 64rem) and (height >= 30rem) {
   .meses {
     font-size: 0.9375rem;
-  }
-
-  .meses :is(th, td):first-child {
-    padding-left: 0;
-  }
-
-  .meses :is(th, td):last-child {
-    padding-right: 0;
   }
 }
 

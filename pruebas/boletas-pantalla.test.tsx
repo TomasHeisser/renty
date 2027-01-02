@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { enMemoria } from '../src/almacen/almacen.ts'
 import { ConAlmacen } from '../src/almacen/contexto.tsx'
 import { ejemplo } from '../src/almacen/ejemplo.ts'
+import { Boletas } from '../src/boletas/Boletas.tsx'
 import { UnaBoleta } from '../src/boletas/UnaBoleta.tsx'
 import { ponerHoy } from '../src/comun/dia.ts'
 import { UnSeguro } from '../src/configuracion/Seguros.tsx'
@@ -21,6 +22,7 @@ function abrir(datos: Datos, ruta: string) {
     <ConAlmacen almacen={almacen}>
       <MemoryRouter initialEntries={[ruta]}>
         <Routes>
+          <Route path="/boletas" element={<Boletas />} />
           <Route path="/boletas/:id" element={<UnaBoleta />} />
           <Route path="/seguros/:id" element={<UnSeguro />} />
           <Route path="*" element={<p>Otra pantalla</p>} />
@@ -57,6 +59,29 @@ describe('una boleta por revisar', () => {
     expect(screen.getByText('ASSA informa deuda vencida de $10.000')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar y cargar' }))
     expect(estado(almacen)).toBe('cargada')
+  })
+})
+
+describe('aceptar desde la lista', () => {
+  const agua = { name: 'Aceptar y cargar Agua' }
+
+  it('carga todas las cuotas, igual que con la boleta abierta', async () => {
+    const lista = abrir(ejemplo(HOY), '/boletas')
+    await userEvent.click(screen.getByRole('button', agua))
+    const desdeLista = lista.leer().datos
+    cleanup()
+    const una = abrir(ejemplo(HOY), '/boletas/b-agua1')
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar y cargar' }))
+    const resumen = (d?: Datos) =>
+      d?.movimientos.map((m) => [m.concepto, m.persona, m.monto, m.estado, m.fecha])
+    expect(estado(lista)).toBe('cargada')
+    expect(resumen(desdeLista ?? undefined)).toEqual(resumen(una.leer().datos ?? undefined))
+  })
+
+  it('si hay algo para leer antes, hay que abrirla', () => {
+    abrir(conNota('ASSA informa deuda vencida de $10.000'), '/boletas')
+    expect(screen.getByText('Agua')).toBeTruthy()
+    expect(screen.queryByRole('button', agua)).toBeNull()
   })
 })
 

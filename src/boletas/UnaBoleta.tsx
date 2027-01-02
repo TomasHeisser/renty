@@ -16,27 +16,22 @@ import { Monto } from '../comun/Monto.tsx'
 import { Nota } from '../comun/Nota.tsx'
 import { useBorrador } from '../comun/useBorrador.ts'
 import {
-  aceptar,
-  type BoletaCompleta,
   type CamposBoleta,
   corregirBoleta,
   descartar,
-  estaCompleta,
   movimientosDeBoleta,
   nombreBoleta,
   type Previa,
-  porQueNo,
-  previa,
   problemasDeBoleta,
-  tieneOjo,
   tienePdf,
 } from '../dominio/boletas.ts'
 import { ddmm, mayuscula, mesDe, nombreMes } from '../dominio/fechas.ts'
 import { partirConcepto } from '../dominio/lista.ts'
 import { esIlegible, leerPlataExacta, NO_SE_ENTIENDE, plataEnCampo } from '../dominio/plata.ts'
-import { Aviso, type Boleta, CASA, type Datos, DEPTOS, hecho } from '../dominio/tipos.ts'
+import { type Boleta, CASA, type Datos, DEPTOS, hecho } from '../dominio/tipos.ts'
 import { Pagina } from '../navegacion/Pagina.tsx'
 import { desdeAca, useVolver } from '../navegacion/Volver.tsx'
+import { revisar, useAceptar } from './aceptar.ts'
 import { grupos } from './Boletas.tsx'
 import { subirPdf } from './subir.ts'
 
@@ -133,22 +128,13 @@ function Reparto({ p, detalle }: { p: Previa; detalle?: boolean }) {
   )
 }
 
-const calcular = (b: BoletaCompleta, datos: Datos, pct?: Record<string, number>) => {
-  try {
-    return { p: previa(b, datos, pct), problema: '' }
-  } catch (error) {
-    if (!(error instanceof Aviso)) throw error
-    return { p: null, problema: error.message }
-  }
-}
-
 function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
-  const { guardar, guardarConConexion } = useGuardar()
+  const { guardar } = useGuardar()
+  const { ocupado, aceptarlas } = useAceptar(datos)
   const volver = useVolver('/boletas')
   const almacen = useAlmacen()
   const archivo = useRef<HTMLInputElement>(null)
   const [aunque, setAunque] = useState(false)
-  const [ocupado, setOcupado] = useState(false)
   const [reviso, setReviso] = useState(false)
   // Los % del consumo escritos a mano, solo para esta boleta.
   const [pct, setPct] = useState<Record<string, string>>({})
@@ -159,20 +145,7 @@ function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
     if (!puestos.length) return undefined
     return Object.fromEntries(puestos.map(([u, v]) => [u, Number(v.replace(',', '.'))]))
   }, [pct])
-  const vistas = cuotas.map((b) => ({
-    b,
-    completa: estaCompleta(b),
-    motivo: estaCompleta(b) ? porQueNo(b, datos) : '',
-    ...(estaCompleta(b) ? calcular(b, datos, manual) : { p: null, problema: '' }),
-  }))
-  const seCargan = vistas.filter((v) => v.completa && !v.motivo)
-  const avisos = [...new Set(vistas.flatMap((v) => (v.motivo ? [] : (v.p?.avisos ?? []))))]
-  const mal = [
-    ...new Set(vistas.flatMap((v) => (v.motivo ? [] : [v.problema, ...(v.p?.bloqueos ?? [])]))),
-  ].filter(Boolean)
-  const notas = [...new Set(cuotas.filter((b) => !b.faltaPdf && !tieneOjo(b)).map((b) => b.notas))]
-  const confirmar = [...new Set(seCargan.flatMap((v) => v.p?.confirmar ?? []))]
-  const listo = vistas.every((v) => v.completa) && seCargan.length > 0 && mal.length === 0
+  const { vistas, seCargan, mal, avisos, confirmar, listo } = revisar(cuotas, datos, manual)
   const gas = seCargan[0]?.p?.gas
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -186,19 +159,7 @@ function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
       aunqueNoCoincida: aunque,
       ...(manual && { pctManual: Object.fromEntries(cuotas.map((b) => [b.id, manual])) }),
     }
-    const ids = cuotas.map((b) => b.id)
-    setOcupado(true)
-    let mostrado: ReturnType<typeof aceptar> | undefined
-    try {
-      mostrado = aceptar(datos, ids, opciones)
-    } catch (error) {
-      if (!(error instanceof Aviso)) throw error
-    }
-    const plan = await guardarConConexion(
-      (d) => aceptar(d, ids, opciones),
-      mostrado && { mostrado },
-    )
-    setOcupado(false)
+    const plan = await aceptarlas(cuotas, opciones)
     if (plan) volver()
   }
 
@@ -242,7 +203,7 @@ function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
             {texto}
           </Nota>
         ))}
-        {[...notas.filter(Boolean), ...avisos].map((texto) => (
+        {avisos.map((texto) => (
           <Nota key={texto}>{texto}</Nota>
         ))}
         {confirmar.length > 0 && (

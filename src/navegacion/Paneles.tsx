@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Location, Routes, useLocation } from 'react-router'
 import { useAfuera } from '../comun/useAfuera.ts'
 import styles from './Paneles.module.css'
@@ -52,7 +52,7 @@ export function Paneles({ children }: { children: ReactNode }) {
         </div>
       )}
       {hoja && (
-        <Hoja>
+        <Hoja atras={ultima.pathname}>
           <ContextoPanel value={{ lugar: 'hoja' }}>
             <Routes key={pathname}>{children}</Routes>
           </ContextoPanel>
@@ -62,10 +62,12 @@ export function Paneles({ children }: { children: ReactNode }) {
   )
 }
 
-function Hoja({ children }: { children: ReactNode }) {
+function Hoja({ atras, children }: { atras: string; children: ReactNode }) {
   const { pathname } = useLocation()
   const volver = useVolver(seccionDe(pathname))
   const caja = useRef<HTMLDivElement>(null)
+  const velo = useRef<HTMLDivElement>(null)
+  useSalida(velo, atras)
   const afuera = useAfuera(volver)
   // El foco entra a la hoja: lo de atrás no se puede usar mientras está abierta.
   useEffect(() => {
@@ -74,7 +76,7 @@ function Hoja({ children }: { children: ReactNode }) {
       caja.current?.focus({ preventScroll: true })
   }, [])
   return (
-    <div className={styles.velo}>
+    <div ref={velo} className={styles.velo}>
       <button
         type="button"
         tabIndex={-1}
@@ -95,6 +97,38 @@ function Hoja({ children }: { children: ReactNode }) {
       </div>
     </div>
   )
+}
+
+const SALE_MS = 220
+
+/**
+ * Al cerrar la hoja, baja una copia quieta de lo que se veía: el formulario ya no está, así que no puede
+ * tocar lo que quedó sin guardar. Solo si se vuelve a lo que estaba atrás.
+ */
+function useSalida(velo: RefObject<HTMLDivElement | null>, atras: string) {
+  const destino = useRef(atras)
+  useLayoutEffect(() => {
+    destino.current = atras
+  }, [atras])
+  useLayoutEffect(() => {
+    const original = velo.current
+    // Si se vuelve a abrir enseguida, la que estaba bajando no queda encima.
+    document.querySelector('[data-sale]')?.remove()
+    return () => {
+      if (!original || window.location.pathname !== destino.current) return
+      const copia = original.cloneNode(true) as HTMLElement
+      for (const e of copia.querySelectorAll('[id], [name], [data-hoja]')) {
+        for (const atributo of ['id', 'name', 'data-hoja']) e.removeAttribute(atributo)
+      }
+      copia.dataset.sale = ''
+      copia.inert = true
+      copia.setAttribute('aria-hidden', 'true')
+      const bajado = original.querySelector('[data-hoja]')?.scrollTop ?? 0
+      document.body.append(copia)
+      if (copia.lastElementChild) copia.lastElementChild.scrollTop = bajado
+      setTimeout(() => copia.remove(), SALE_MS)
+    }
+  }, [velo])
 }
 
 /** Al cerrar un detalle, el foco vuelve a su fila: desde ahí se sigue con el teclado. */

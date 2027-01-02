@@ -3,8 +3,10 @@ import { type DragEvent, useRef, useState } from 'react'
 import type { Pedido } from '../almacen/almacen.ts'
 import { useAlmacen, useDatos, useFoto } from '../almacen/contexto.tsx'
 import { avisar } from '../comun/avisos.ts'
+import botones from '../comun/botones.module.css'
 import { useHoy, useMes } from '../comun/dia.ts'
 import { haceCuanto } from '../comun/hace.ts'
+import { IconoCategoria } from '../comun/Icono.tsx'
 import { Grupo, libro, Plegado, Renglon, Vacio } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
 import { estaCompleta, nombreBoleta, tienePdf } from '../dominio/boletas.ts'
@@ -12,7 +14,9 @@ import { ddmm, type Fecha, mesDe, nombreCorto, nombreMes, venceEl } from '../dom
 import { plural } from '../dominio/textos.ts'
 import { type Boleta, type Datos, sumar } from '../dominio/tipos.ts'
 import { Pagina } from '../navegacion/Pagina.tsx'
+import { usePanel } from '../navegacion/panel.ts'
 import { MesElegido } from '../navegacion/SelectorMes.tsx'
+import { revisar, useAceptar } from './aceptar.ts'
 import styles from './Boletas.module.css'
 import { subirPdf } from './subir.ts'
 
@@ -78,7 +82,7 @@ export function Boletas() {
         {porRevisar.length > 0 && (
           <Grupo titulo="Por revisar">
             {porRevisar.map((cuotas) => (
-              <PorRevisar key={cuotas[0]?.id} cuotas={cuotas} />
+              <PorRevisar key={cuotas[0]?.id} cuotas={cuotas} datos={datos} />
             ))}
           </Grupo>
         )}
@@ -128,13 +132,17 @@ export function grupos(boletas: Boleta[]): Boleta[][] {
     .sort((a, b) => (a[0]?.recibida ?? '').localeCompare(b[0]?.recibida ?? ''))
 }
 
-function PorRevisar({ cuotas }: { cuotas: Boleta[] }) {
+function PorRevisar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
+  const { ocupado, aceptarlas } = useAceptar(datos)
+  const { abierto } = usePanel()
   const primera = cuotas[0]
   if (!primera) return null
+  const { seCargan, directo } = revisar(cuotas, datos)
   const completas = cuotas.every(estaCompleta)
   const vence = cuotas.map((b) => ddmm(b.vto1)).filter(Boolean)
-  return (
+  const renglon = (
     <Renglon
+      icono={<IconoCategoria de={primera.servicio} />}
       titulo={nombreBoleta(primera)}
       sub={[
         vence.length ? `Vence el ${vence.join(' y el ')}` : '',
@@ -148,12 +156,56 @@ function PorRevisar({ cuotas }: { cuotas: Boleta[] }) {
       flecha
     />
   )
+  // Abierta al lado, el botón ya está ahí.
+  if (!directo || abierto === `/boletas/${primera.id}`) return renglon
+  const plata = (unidad: string, cuanto: number) => [unidad, cuanto] as const
+  const partes = new Map<string, number>()
+  for (const [quien, monto] of seCargan.flatMap(({ p }) =>
+    Object.entries(p?.partes ?? {}).flatMap(([unidad, suyas]) =>
+      suyas.filter((x) => !x.estimado).map((x) => plata(`${x.inquilino} · ${unidad}`, x.monto)),
+    ),
+  )) {
+    partes.set(quien, (partes.get(quien) ?? 0) + monto)
+  }
+  const suma = (cual: 'gasto' | 'casa') => sumar(seCargan, ({ p }) => p?.reparto[cual] ?? 0)
+  return (
+    <>
+      {renglon}
+      <div className={styles.revisar}>
+        <dl className={styles.reparto}>
+          {[
+            plata('Se registra como gasto', suma('gasto')),
+            ...partes,
+            plata('Paga la casa', suma('casa')),
+          ].map(([quien, monto]) => (
+            <div key={quien}>
+              <dt>{quien}</dt>
+              <dd>
+                <Monto centavos={monto} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <button
+          type="button"
+          className={`${botones.primary} pressable`}
+          disabled={ocupado}
+          aria-busy={ocupado || undefined}
+          aria-label={`Aceptar y cargar ${nombreBoleta(primera)}`}
+          onClick={() => aceptarlas(cuotas)}
+        >
+          {ocupado ? 'Guardando…' : 'Aceptar y cargar'}
+        </button>
+      </div>
+    </>
+  )
 }
 
 function Cargada({ b, datos, hoy }: { b: Boleta; datos: Datos; hoy: Fecha }) {
   const { estado, tono } = estadoDelGasto(b, datos, hoy)
   return (
     <Renglon
+      icono={<IconoCategoria de={b.servicio} />}
       titulo={nombreBoleta(b)}
       sub={[venceEl(b.vto1, hoy), b.cuota && `cuota ${b.cuota}`].filter(Boolean).join(' · ')}
       cuanto={<Monto centavos={b.reparto?.gasto ?? b.monto1} />}

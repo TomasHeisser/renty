@@ -5,6 +5,7 @@ import { seDeshace } from '../almacen/almacen.ts'
 import { useDatos, useFoto, useGuardar } from '../almacen/contexto.tsx'
 import { Buscar, Opciones } from '../comun/campos.tsx'
 import { useHoy, useMes } from '../comun/dia.ts'
+import { IconoCategoria } from '../comun/Icono.tsx'
 import { Grupo, libro, Renglon, type Tono, Vacio } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
 import {
@@ -357,6 +358,7 @@ export function Fila({ item, conFecha }: { item: Item; conFecha?: boolean }) {
     .join(' · ')
   return (
     <Renglon
+      icono={<IconoCategoria de={m.categoria} concepto={titulo} />}
       titulo={titulo}
       sub={sub}
       cuanto={<Monto centavos={item.monto} {...(m.tipo === 'Gasto' && { signo: 'gasto' })} />}
@@ -399,7 +401,7 @@ function Tabla({
   children: ReactNode
 }) {
   return (
-    <table className={`${libro.tabla} ${styles.tabla}`}>
+    <table className={`${libro.tabla} ${libro.hoja} ${styles.tabla}`}>
       <thead>
         <tr>
           {COLUMNAS.map((columna) => {

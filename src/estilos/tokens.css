@@ -6,40 +6,51 @@
 :root {
   color-scheme: light dark;
 
-  --color-bg: light-dark(#f0f3f1, #050a07);
-  --color-surface: light-dark(#ffffff, #0f1813);
-  --color-text: light-dark(#16201b, #ecf3ef);
-  --color-text-muted: light-dark(#55605a, #98a89f);
+  /* De día, un color parejo. De noche se aclara apenas hacia abajo: `-end` es el de abajo de todo. */
+  --color-bg: light-dark(#d9e6f1, #0b1024);
+  --color-bg-mid: light-dark(#d9e6f1, #151d3f);
+  --color-bg-end: light-dark(#d9e6f1, #2a2546);
+  --color-surface: light-dark(#fbfdff, #101735);
+  /* De noche, la tarjeta se despega del fondo con un filo de luz. */
+  --color-edge: light-dark(transparent, rgb(255 255 255 / 9%));
+  --color-text: light-dark(#0d2137, #f3f6ff);
+  --color-text-muted: light-dark(#3a4e65, #c0cae4);
   /* La línea entre un renglón y el siguiente, y la que cierra una suma. */
-  --color-border: light-dark(#e5eae7, #1d2923);
-  --color-rule: light-dark(#a9b4ae, #42534a);
-  --color-field-border: light-dark(#7a877f, #71847a);
+  --color-border: light-dark(#e1e9f1, #232b50);
+  --color-rule: light-dark(#a7b7c8, #4a5588);
+  --color-field-border: light-dark(#5f7389, #7d89b5);
 
-  /* Lo que se puede tocar sin ser la acción principal. */
-  --color-neutral: light-dark(#e4e9e6, #1b2721);
-  --color-neutral-pressed: light-dark(#d6ddd9, #27362e);
-  --color-track: light-dark(#dfe5e1, #16211b);
-  --color-chosen: light-dark(#ffffff, #2c3d34);
+  /* Lo hundido en una tarjeta, y lo que se puede tocar sin ser la acción principal. */
+  --color-neutral: light-dark(#eaf1f7, #232b52);
+  --color-neutral-pressed: light-dark(#d9e4ee, #2e3866);
+  --color-track: light-dark(#fbfdff, #101735);
+  --color-chosen: light-dark(#d3e2ef, #333c66);
   /* La proporción que acompaña a un monto ya escrito. */
-  --color-sidebar: light-dark(#f0f3f1, #0e1612);
-  --color-bar: light-dark(#8fbda4, #3d7558);
+  --color-bar: light-dark(#8fb0cf, #5a6bb0);
 
-  /* El verde va en la acción principal y en lo elegido. */
-  --color-accent: light-dark(#27693f, #7fd3a2);
-  --color-accent-fill: light-dark(#2f7a51, #2f7d53);
-  --color-accent-fill-pressed: light-dark(#276a46, #286d48);
-  --color-on-accent: light-dark(#ffffff, #ffffff);
-  --color-accent-soft: light-dark(#e2f0e8, #14291d);
+  /* La acción principal y los enlaces: tinta de día, durazno claro de noche. */
+  --color-accent: light-dark(#0d2137, #f3f6ff);
+  --color-accent-fill: light-dark(#0d2137, #ffd9b8);
+  --color-accent-fill-pressed: light-dark(#1f3a57, #f2c49c);
+  --color-on-accent: light-dark(#ffffff, #22140a);
+  /* Lo elegido. */
+  --color-accent-soft: light-dark(#d3e2ef, #333c66);
+  /* El durazno es solo del botón de cargar: en más lugares, nada resaltaría. */
+  --color-create: light-dark(#ff9466, #ff9466);
+  --color-create-pressed: light-dark(#f5834f, #f5834f);
+  --color-on-create: light-dark(#22140a, #22140a);
+  /* Lo que entró. */
+  --color-positive: light-dark(#075c3a, #8fe6bb);
   /* El rojo, solo para lo que se debe o ya venció. Siempre con una palabra al lado. */
-  --color-danger: light-dark(#a11d1d, #ff9c92);
-  --color-danger-soft: light-dark(#fbeaea, #2e1614);
-  --color-warning: light-dark(#874407, #f0b36a);
-  --color-warning-soft: light-dark(#fbf0e2, #2a1e0f);
+  --color-danger: light-dark(#a01f16, #ffb0a5);
+  --color-danger-soft: light-dark(#fbe7e4, #40202f);
+  --color-warning: light-dark(#7a4300, #ffc98a);
+  --color-warning-soft: light-dark(#fbeedd, #3a2b2c);
   /* Lo que se está tocando, o tiene el mouse encima. */
-  --color-pressed: light-dark(#eef2f0, #1a2620);
+  --color-pressed: light-dark(#eaf1f7, #1b2347);
 
-  /* Las dos líneas de un gráfico, además del verde. Validadas para distinguirse sin ver colores. */
-  --color-line-2: light-dark(#b25a00, #e0953f);
+  /* Las dos líneas de un gráfico, además de la principal. Se distinguen sin ver colores. */
+  --color-line-2: light-dark(#b25a00, #ff9f5c);
   --color-line-3: light-dark(#3b6fc4, #7ba6ee);
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -47,11 +58,12 @@
   --text-sm: 0.8125rem;
   --text-md: 1rem;
   --text-section: 1.1875rem;
-  --text-title: min(1.75rem, 8vw);
-  --text-balance: min(2rem, 9.5vw);
+  --text-title: min(1.3125rem, 7vw);
+  --text-amount: 1.0625rem;
+  --text-balance: min(2.5rem, 11vw);
   --weight-regular: 400;
   --weight-medium: 500;
-  --weight-strong: 650;
+  --weight-strong: 600;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -61,8 +73,8 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
-  --radius-control: 0.75rem;
-  --radius-card: 0.875rem;
+  --radius-control: 0.875rem;
+  --radius-card: 1.625rem;
   /* El aire a los costados de un renglón. */
   --pad-row: 1rem;
   /* Tamaño mínimo de lo que se toca con el dedo: 44 px. Con letra grande crece hasta donde entra. */
@@ -75,20 +87,20 @@
   /* Cuánto se separa del borde. En iPhone baja hasta la mitad de la zona del gesto de inicio. */
   --gap-bar: max(var(--space-3), env(safe-area-inset-bottom) - var(--space-3));
 
-  /* Lo que flota deja ver un 20 % de lo que pasa por detrás. Más transparente no se leería bien. */
-  --color-glass: light-dark(#ffffffcc, #1b2721cc);
+  /* Lo que flota deja ver un 16 % de lo que pasa por detrás. Más transparente no se leería bien. */
+  --color-glass: light-dark(#fbfdffd6, #232b52d6);
   --filter-glass: blur(20px) saturate(180%);
   --shadow-glass:
     inset 0 1px 0 light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 12%)),
-    0 0 0 0.5px light-dark(rgb(18 32 24 / 10%), rgb(0 0 0 / 40%)), var(--shadow-floating);
-  --shadow-floating: 0 0.25rem 1.5rem light-dark(rgb(18 32 24 / 16%), rgb(0 0 0 / 50%));
-  --color-scrim: light-dark(rgb(14 24 18 / 34%), rgb(0 0 0 / 60%));
+    0 0 0 0.5px light-dark(rgb(13 33 55 / 8%), rgb(0 0 0 / 40%)), var(--shadow-floating);
+  --shadow-floating: 0 0.625rem 1.875rem light-dark(rgb(13 33 55 / 16%), rgb(0 0 0 / 45%));
+  --color-scrim: light-dark(rgb(13 33 55 / 34%), rgb(0 0 0 / 60%));
 
   /* Arranca rápido y frena de a poco: la respuesta se nota enseguida. */
   --duration-short: 150ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   /* Lo que entra o cambia de lugar, como las hojas del iPhone. */
-  --duration-move: 280ms;
+  --duration-move: 260ms;
   --ease-move: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -102,9 +114,6 @@
 @media (width >= 64rem) and (height >= 30rem) {
   :root {
     --text-md: 0.9375rem;
-    --color-bg: light-dark(#ffffff, #090f0c);
-    --color-surface: light-dark(#ffffff, #090f0c);
-    --color-pressed: light-dark(#f2f6f4, #15201a);
   }
 }
 
@@ -119,11 +128,11 @@
 /* Quien pide más contraste en su dispositivo ve los textos secundarios y las líneas más marcados. */
 @media (prefers-contrast: more) {
   :root {
-    --color-text-muted: light-dark(#37403b, #cbd8d0);
-    --color-border: light-dark(#7a877f, #71847a);
-    --color-rule: light-dark(#37403b, #cbd8d0);
-    --color-field-border: light-dark(#37403b, #cbd8d0);
-    --color-accent: light-dark(#1c5230, #a3e6bf);
+    --color-text-muted: light-dark(#22344a, #dfe6f8);
+    --color-border: light-dark(#5f7389, #7d89b5);
+    --color-edge: light-dark(#5f7389, #7d89b5);
+    --color-rule: light-dark(#22344a, #dfe6f8);
+    --color-field-border: light-dark(#22344a, #dfe6f8);
   }
 }
 

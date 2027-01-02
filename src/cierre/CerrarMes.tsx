@@ -377,7 +377,7 @@ function Alquileres({ datos, mes }: { datos: Datos; mes: Mes }) {
       {nuevos.length > 0 && (
         <Renglon
           titulo={
-            <span className={libro.verde}>
+            <span className={libro.accion}>
               {ocupado
                 ? 'Creando…'
                 : `Crear ya ${plural(nuevos.length, 'alquiler', 'alquileres')} de ${nombreCorto(mes)}`}

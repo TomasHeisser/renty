@@ -32,7 +32,10 @@
   overscroll-behavior: contain;
   padding: var(--space-3) var(--space-4) env(safe-area-inset-bottom);
   background: var(--color-bg);
-  border-radius: 1.125rem 1.125rem 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  /* El fondo es parejo también de noche: el pie usa el mismo. */
+  --color-bg-mid: var(--color-bg);
+  --color-bg-end: var(--color-bg);
   box-shadow: var(--shadow-floating);
   outline: 0;
   transition:
@@ -139,7 +142,7 @@
 
 .diferencia strong {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -213,10 +216,10 @@
     position: static;
     max-height: calc(100dvh - 2.5rem);
     padding: var(--space-4) var(--space-5) 0;
-    background: light-dark(#fff, #131d18);
-    border-radius: 1rem;
+    --color-bg: var(--color-surface);
+    border-radius: var(--radius-card);
     box-shadow:
-      0 0 0 1px var(--color-border),
+      0 0 0 1px var(--color-edge),
       var(--shadow-floating);
     /* Sale del rincón donde queda al minimizarlo. */
     transform-origin: 100% 100%;

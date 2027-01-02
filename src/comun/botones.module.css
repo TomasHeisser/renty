@@ -26,7 +26,7 @@
     padding: var(--space-1) var(--space-4);
     background: var(--color-accent-fill);
     color: var(--color-on-accent);
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-strong);
     --pressed: var(--color-accent-fill-pressed);
   }
 
@@ -34,6 +34,7 @@
     composes: plain;
     padding: var(--space-1) var(--space-4);
     background: var(--color-neutral);
+    box-shadow: inset 0 0 0 1px var(--color-edge);
     --pressed: var(--color-neutral-pressed);
   }
 
@@ -44,6 +45,9 @@
     color: var(--color-accent);
     font-weight: 600;
     text-align: right;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
     --pressed: transparent;
   }
 
