@@ -7,6 +7,7 @@ import { copiar } from '../comun/compartir.ts'
 import { useHoy } from '../comun/dia.ts'
 import { Grupo, libro, Renglon, RenglonTilde, Vacio } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
+import { useBorrador } from '../comun/useBorrador.ts'
 import {
   aDescontar,
   cobrar,
@@ -92,7 +93,7 @@ export function CobrarA() {
       </Pagina>
     )
   }
-  return <Formulario persona={persona} datos={datos} alCobrar={setHecho} />
+  return <Formulario key={persona} persona={persona} datos={datos} alCobrar={setHecho} />
 }
 
 type Hecho = {
@@ -119,13 +120,25 @@ function Formulario({
   const ahora = pendientes.filter((m) => m.periodo <= mesDe(hoy))
   const despues = pendientes.filter((m) => m.periodo > mesDe(hoy))
 
-  const [modo, setModo] = useState<Modo>('elegir')
-  const [elegidos, setElegidos] = useState<string[]>(() => ahora.map((m) => m.id))
-  const [aDescuento, setADescuento] = useState<string[]>([])
-  const [banco, setBanco] = useState<string | null>(null)
-  const [efectivo, setEfectivo] = useState<string | null>(null)
-  const [fecha, setFecha] = useState('')
-  const [sobranteAAjuste, setSobranteAAjuste] = useState(false)
+  const [alAbrir] = useState(() => ahora.map((m) => m.id))
+  const inicial = {
+    modo: 'elegir' as Modo,
+    // Sin tocar: lo que se debe hasta este mes, y la plata que se completa sola.
+    elegidos: null as string[] | null,
+    aDescuento: [] as string[],
+    banco: null as string | null,
+    efectivo: null as string | null,
+    fecha: '',
+    sobranteAAjuste: false,
+  }
+  const { valores, poner, terminar } = useBorrador(
+    `cobrar:${persona}`,
+    inicial,
+    `el cobro a ${persona}`,
+    (v) => Boolean(v.elegidos || v.aDescuento.length || v.banco || v.efectivo || v.fecha),
+  )
+  const { modo, aDescuento, banco, efectivo, fecha, sobranteAAjuste } = valores
+  const elegidos = valores.elegidos ?? alAbrir
   const [enCerrado, setEnCerrado] = useState(false)
   const [reviso, setReviso] = useState(false)
   const idProblema = useId()
@@ -179,8 +192,14 @@ function Formulario({
   const sobra = entra + descontado - (modo === 'elegir' ? total : sumar(pendientes, falta))
   const pideSobrante = entra > 0 && sobra >= TOLERANCIA
 
-  const alternar = (lista: string[], poner: (ids: string[]) => void, id: string) => (si: boolean) =>
-    poner(si ? [...lista, id] : lista.filter((x) => x !== id))
+  const con = (lista: string[], id: string, si: boolean) =>
+    si ? [...lista, id] : lista.filter((x) => x !== id)
+  function elegir(id: string, si: boolean) {
+    const nuevos = con(elegidos, id, si)
+    const comoAlAbrir =
+      nuevos.length === alAbrir.length && alAbrir.every((otro) => nuevos.includes(otro))
+    poner({ elegidos: comoAlAbrir ? null : nuevos })
+  }
 
   const enviado = useRef<object>(undefined)
   function enviar(evento: FormEvent) {
@@ -193,8 +212,10 @@ function Formulario({
     // Dos toques en el mismo instante son uno solo.
     if (enviado.current === pedido) return
     const listo = guardar((d) => cobrar(d, pedido, hoy))
-    if (listo) enviado.current = pedido
-    if (listo) alCobrar({ plan: listo, fecha: laFecha, cobrados, descontados })
+    if (!listo) return
+    enviado.current = pedido
+    terminar()
+    alCobrar({ plan: listo, fecha: laFecha, cobrados, descontados })
   }
 
   const renglon = (m: Movimiento) => {
@@ -207,7 +228,7 @@ function Formulario({
       <RenglonTilde
         key={m.id}
         tildado={ids.includes(m.id)}
-        alCambiar={alternar(elegidos, setElegidos, m.id)}
+        alCambiar={(si) => elegir(m.id, si)}
         titulo={titulo}
         sub={sub}
         tonoSub={vencio ? 'rojo' : undefined}
@@ -234,11 +255,7 @@ function Formulario({
             ['monto', 'Poner un monto'],
           ]}
           valor={modo}
-          alCambiar={(nuevo) => {
-            setModo(nuevo)
-            setBanco(null)
-            setEfectivo(null)
-          }}
+          alCambiar={(nuevo) => poner({ modo: nuevo, banco: null, efectivo: null })}
         />
         {ahora.length > 0 && (
           <Grupo
@@ -259,7 +276,7 @@ function Formulario({
               <RenglonTilde
                 key={m.id}
                 tildado={descuenta.includes(m.id)}
-                alCambiar={alternar(aDescuento, setADescuento, m.id)}
+                alCambiar={(si) => poner({ aDescuento: con(aDescuento, m.id, si) })}
                 titulo={partirConcepto(m.concepto).titulo}
                 sub="Se lo debés: se paga en este cobro"
                 cuanto={<Monto centavos={m.monto} signo="gasto" />}
@@ -271,19 +288,19 @@ function Formulario({
           <FilaPlata
             nombre="Banco"
             valor={textoCuenta(banco, elBanco)}
-            alCambiar={setBanco}
+            alCambiar={(texto) => poner({ banco: texto })}
             onFocus={(evento) => evento.target.select()}
           />
           <FilaPlata
             nombre="Efectivo"
             valor={textoCuenta(efectivo, elEfectivo)}
-            alCambiar={setEfectivo}
+            alCambiar={(texto) => poner({ efectivo: texto })}
             onFocus={(evento) => evento.target.select()}
           />
           <FilaFecha
             nombre="Fecha"
             valor={laFecha}
-            alCambiar={setFecha}
+            alCambiar={(nueva) => poner({ fecha: nueva })}
             problema={reviso ? problemaDeFecha(laFecha) : ''}
             ayuda={avisoFecha}
           />
@@ -292,7 +309,7 @@ function Formulario({
           <Grupo>
             <RenglonTilde
               tildado={sobranteAAjuste}
-              alCambiar={setSobranteAAjuste}
+              alCambiar={(si) => poner({ sobranteAAjuste: si })}
               titulo={`Mandar ${plataEntera(sobra)} a ajuste`}
               sub="Entró más de lo que se cobra"
               tonoSub={reviso && !sobranteAAjuste ? 'rojo' : undefined}

@@ -54,7 +54,7 @@ export function EditarMovimiento() {
       </Pagina>
     )
   }
-  return <Editor key={`${m.id}-${m.v}`} datos={datos} m={m} />
+  return <Editor key={m.id} datos={datos} m={m} />
 }
 
 function Editor({ datos, m }: { datos: Datos; m: Movimiento }) {
@@ -77,6 +77,12 @@ function Editor({ datos, m }: { datos: Datos; m: Movimiento }) {
   const { valores: v, cambio, poner, terminar } = useBorrador(`editor:${m.id}`, inicial, titulo)
   const [reviso, setReviso] = useState(false)
   const [enCerrado, setEnCerrado] = useState(false)
+  // Si cambió desde otro dispositivo, lo escrito queda, pero hay que volver a confirmarlo.
+  const [visto, setVisto] = useState(m.v)
+  if (visto !== m.v) {
+    setVisto(m.v)
+    setEnCerrado(false)
+  }
 
   const seMovio = v.estado === 'Cobrado' || v.estado === 'Pagado'
   // Lo que viene con centavos y no se toca, queda igual. Lo escrito va redondo.

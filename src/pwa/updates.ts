@@ -1,3 +1,5 @@
+import { dejarParaRecargar } from '../comun/recordar.ts'
+
 type OnReady = (worker: ServiceWorker) => void
 
 /** Registra el service worker y avisa cuando hay una versión nueva lista para usar. */
@@ -33,8 +35,13 @@ export function watchForUpdates(onReady: OnReady): () => void {
 }
 
 export function applyUpdate(worker: ServiceWorker) {
-  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
-    once: true,
-  })
+  const reload = () => {
+    try {
+      dejarParaRecargar()
+    } finally {
+      location.reload()
+    }
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true })
   worker.postMessage('activate-update')
 }

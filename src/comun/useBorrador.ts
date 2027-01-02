@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { avisar } from './avisos.ts'
-import { olvidar, recordadoEn, recordar } from './recordar.ts'
+import { olvidar, recordadoEn, recordar, seguirEscrito } from './recordar.ts'
 
 type Borrador<T> = { valores: T; base: T }
 
@@ -22,9 +22,14 @@ export function alDia<T extends object>({ valores, base }: Borrador<T>, inicial:
 
 /**
  * Lo que se está escribiendo en un formulario. Si se sale sin guardar no se pierde: un aviso ofrece
- * seguir, y al volver está como se lo dejó.
+ * seguir, y al volver está como se lo dejó. `vale` dice si lo que cambió alcanza para recordarlo.
  */
-export function useBorrador<T extends object>(clave: string, inicial: T, nombre: string) {
+export function useBorrador<T extends object>(
+  clave: string,
+  inicial: T,
+  nombre: string,
+  vale: (valores: T) => boolean = () => true,
+) {
   const [guardado, setGuardado] = useState<Borrador<T>>(
     () => recordadoEn<Borrador<T>>(clave) ?? { valores: inicial, base: inicial },
   )
@@ -33,7 +38,7 @@ export function useBorrador<T extends object>(clave: string, inicial: T, nombre:
   const { valores } = borrador
   const navegar = useNavigate()
   const { pathname, search } = useLocation()
-  const cambio = !igual(valores, inicial)
+  const cambio = !igual(valores, inicial) && vale(valores)
   const ultimo = useRef({ borrador, cambio, pathname, search, navegar })
   ultimo.current = { borrador, cambio, pathname, search, navegar }
   const terminado = useRef(false)
@@ -42,7 +47,12 @@ export function useBorrador<T extends object>(clave: string, inicial: T, nombre:
   // biome-ignore lint/correctness/useExhaustiveDependencies: solo al salir de la pantalla.
   useEffect(() => {
     montado.current = true
+    const dejar = seguirEscrito(() => {
+      const u = ultimo.current
+      return u.cambio && !terminado.current ? [clave, u.borrador] : null
+    })
     return () => {
+      dejar()
       montado.current = false
       // React monta dos veces en desarrollo: se espera a ver si vuelve.
       setTimeout(() => {
@@ -71,8 +81,11 @@ export function useBorrador<T extends object>(clave: string, inicial: T, nombre:
   return {
     valores,
     cambio,
-    poner: (nuevos: Partial<T>) =>
-      setGuardado((antes) => ({ ...antes, valores: { ...antes.valores, ...nuevos } })),
+    poner: (nuevos: Partial<T>) => {
+      // Después de guardar se puede seguir en la misma pantalla: lo nuevo también cuenta.
+      terminado.current = false
+      setGuardado((antes) => ({ ...antes, valores: { ...antes.valores, ...nuevos } }))
+    },
     /** Ya se guardó: no queda nada pendiente. */
     terminar: () => {
       terminado.current = true

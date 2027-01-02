@@ -31,7 +31,8 @@ export function CampoPlata({ valor, alCambiar, exacto, onBlur, ...campo }: Campo
       value={valor}
       onChange={cambiar}
       onBlur={(evento) => {
-        const centavos = exacto ? null : leerPlata(valor)
+        // Lo que hay en el campo: recién escrito, `valor` todavía puede ser el de antes.
+        const centavos = exacto ? null : leerPlata(evento.target.value)
         if (centavos !== null) alCambiar(plataEnCampo(centavos))
         onBlur?.(evento)
       }}

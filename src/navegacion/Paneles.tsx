@@ -66,7 +66,11 @@ function Hoja({ children }: { children: ReactNode }) {
   const volver = useVolver(seccionDe(pathname))
   const caja = useRef<HTMLDivElement>(null)
   // El foco entra a la hoja: lo de atrás no se puede usar mientras está abierta.
-  useEffect(() => caja.current?.focus({ preventScroll: true }), [])
+  useEffect(() => {
+    // Si ya se tocó un campo, el foco se queda ahí.
+    if (!caja.current?.contains(document.activeElement))
+      caja.current?.focus({ preventScroll: true })
+  }, [])
   return (
     <div className={styles.velo}>
       <button

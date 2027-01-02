@@ -55,7 +55,11 @@ function Panel({ cerrar }: { cerrar: () => void }) {
   const caja = useRef<HTMLDivElement>(null)
   const cambio = escrito.banco !== inicial.banco || escrito.efectivo !== inicial.efectivo
 
-  useEffect(() => caja.current?.focus({ preventScroll: true }), [])
+  useEffect(() => {
+    // Si ya se tocó un campo, el foco se queda ahí.
+    if (!caja.current?.contains(document.activeElement))
+      caja.current?.focus({ preventScroll: true })
+  }, [])
 
   // Lo escrito queda guardado y aparece también en el otro dispositivo.
   const ultimoEscrito = useRef({ escrito, cambio })

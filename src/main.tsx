@@ -6,6 +6,7 @@ import './estilos/tokens.css'
 import './estilos/base.css'
 import './estilos/imprimir.css'
 import { App } from './App.tsx'
+import { recuperar } from './comun/recordar.ts'
 import { aplicarTema } from './comun/tema.ts'
 
 const raiz = document.getElementById('root')
@@ -13,6 +14,7 @@ if (!raiz) throw new Error('No se encontró el elemento #root en index.html')
 
 // Antes de dibujar nada, para que no se vea primero con los otros colores.
 aplicarTema()
+recuperar()
 
 // Safari en iPhone solo aplica `:active` si la página escucha los toques.
 document.addEventListener('touchstart', () => {}, { passive: true })

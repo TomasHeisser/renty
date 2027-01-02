@@ -55,7 +55,7 @@ export function UnaBoleta() {
       </Pagina>
     )
   }
-  if (params.has('corregir')) return <Corregir key={boleta.v} b={boleta} />
+  if (params.has('corregir')) return <Corregir key={boleta.id} b={boleta} />
   if (boleta.estado === 'cargada') return <YaCargada b={boleta} datos={datos} />
   const juntas = grupos(datos.boletas.filter((b) => b.estado === 'porRevisar'))
   return <PorAceptar cuotas={juntas.find((g) => g.includes(boleta)) ?? [boleta]} datos={datos} />
