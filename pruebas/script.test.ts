@@ -226,7 +226,16 @@ describe('qué hace con cada boleta', () => {
       'https://assa.facturadospuntocero.com/x?a=1&b=2',
     )
     expect(linkDeFactura('ASSA', a('https://assa.facturadospuntocero.com.malo.com/x'))).toBe('')
+    for (const trampa of [
+      'https://assa.facturadospuntocero.com:443@malo.com/x',
+      'https://assa.facturadospuntocero.com@malo.com/x',
+      'https://assa.facturadospuntocero.com\\@malo.com/x',
+      'https://malo.com\\assa.facturadospuntocero.com/x',
+    ]) {
+      expect(linkDeFactura('ASSA', a(trampa))).toBe('')
+    }
     expect(textoDeHtml('<style>a{}</style>per&iacute;odo &amp; m&aacute;s')).toBe('período & más')
+    expect(textoDeHtml('a &#99999999; b &#55296; c &#241;')).toBe('a b c ñ')
   })
 })
 
