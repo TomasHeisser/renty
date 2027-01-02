@@ -46,6 +46,10 @@ const sinSaldo = (concepto: string) => concepto.replace(/\s*\(saldo\)\s*$/i, '')
 export const viejoANuevo = (a: Movimiento, b: Movimiento) =>
   a.periodo.localeCompare(b.periodo) || a.fecha.localeCompare(b.fecha) || a.orden - b.orden
 
+/** Las notas de cada parte, sin repetir y hasta donde se puede guardar. */
+const juntarNotas = (partes: Movimiento[]) =>
+  [...new Set(partes.map((m) => m.notas).filter(Boolean))].join('\n').slice(0, 2000)
+
 type Pago = { cuenta: CuentaReal; monto: number }
 
 /** Las filas como van quedando. Al final se comparan con las de antes. */
@@ -126,6 +130,7 @@ class Filas {
         fecha: ultima.fecha,
         parteDe: '',
         concepto: sinSaldo(principal.concepto),
+        notas: juntarNotas([principal, ...grupo]),
       })
       delete principal.efectivoMixto
       if (cuenta === 'Mixto') principal.efectivoMixto = efectivo
@@ -133,6 +138,24 @@ class Filas {
       if (ultima.diaReal) principal.diaReal = ultima.diaReal
       this.lista = this.lista.filter((m) => m.parteDe !== raiz)
     }
+  }
+
+  /**
+   * Lo que se cobró de menos pasa al saldo, y lo de más se le descuenta: el total no cambia. Devuelve
+   * cuánto entró por encima del total.
+   */
+  llevarAlSaldo(m: Movimiento, diferencia: number): number {
+    const grupo = this.lista.filter((x) => raizDe(x) === raizDe(m))
+    const saldo = grupo.find((x) => x.estado === 'Pendiente')
+    if (!saldo || saldo.montoAMano) return 0
+    const queda = saldo.monto + diferencia
+    if (queda >= TOLERANCIA) {
+      saldo.monto = queda
+      return 0
+    }
+    this.lista = this.lista.filter((x) => x !== saldo)
+    if (grupo.length === 2) m.parteDe = ''
+    return queda <= -TOLERANCIA ? -queda : 0
   }
 
   cambios(): Cambio[] {
@@ -604,14 +627,18 @@ export function corregir(
       if (!m.parteDe && !cambiaMonto) m.monto = valorDelVinculo(datos, m) ?? m.monto
       delete m.vencia
     }
-    // Un monto escrito a mano reemplaza al del contrato o la boleta.
-    if (cambiaMonto && m.vinculo) m.montoAMano = true
+    // Un monto escrito a mano reemplaza al del contrato o la boleta. También el de un saldo.
+    if (cambiaMonto && (m.vinculo || m.parteDe)) m.montoAMano = true
   }
   if (m.cuenta === 'Mixto' && (antes.cuenta !== 'Mixto' || cambiaMonto)) {
     throw new Aviso('Se pagó parte por banco y parte en efectivo: elegí una de las dos cuentas.')
   }
 
   const { ajustes, cerrados } = efectoEnCerrados(datos, antes, m, permitirCerrado)
+  const deMas =
+    m.parteDe && queda && hecho(antes) && cambiaMonto
+      ? filas.llevarAlSaldo(m, antes.monto - m.monto)
+      : 0
   if (m.parteDe && queda) {
     filas.marcarParte(m.parteDe)
     filas.juntar()
@@ -622,7 +649,7 @@ export function corregir(
     cambios,
     cerrados,
     movida,
-    mensaje: `${sinSaldo(m.concepto)}: guardado${movida ? ` · ${textoMovida(movida)}` : ''}`,
+    mensaje: `${sinSaldo(m.concepto)}: guardado${deMas ? ` · son ${plataEntera(deMas)} más que el total` : ''}${movida ? ` · ${textoMovida(movida)}` : ''}`,
   }
 }
 
