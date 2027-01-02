@@ -171,7 +171,13 @@ export type Previa = {
 
 const enDias = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`
 
-function calcular(b: BoletaCompleta, datos: Datos, pctManual?: Record<string, number>) {
+/** Con `solo`, en el gas cambia lo de ese depto y los demás siguen pagando lo mismo. */
+function calcular(
+  b: BoletaCompleta,
+  datos: Datos,
+  pctManual?: Record<string, number>,
+  solo?: string,
+) {
   const { redondeo } = datos.config
   // Se registra por el 2do vencimiento, para tener margen.
   const gasto = redondearArriba(b.monto2 > 0 ? b.monto2 : b.monto1, redondeo)
@@ -197,7 +203,9 @@ function calcular(b: BoletaCompleta, datos: Datos, pctManual?: Record<string, nu
       ...(pctManual && { pctManual }),
     })
     for (const unidad of DEPTOS) {
-      const monto = gas.unidades[unidad]?.monto ?? 0
+      let monto = gas.unidades[unidad]?.monto ?? 0
+      if (solo && unidad !== solo) monto = b.reparto?.cobrar[unidad] ?? 0
+      else if (solo && !diasConContrato(unidad, b, datos.contratos)) monto = 0
       if (monto > 0) cobrar[unidad] = monto
     }
   } else {
@@ -409,14 +417,23 @@ export const movimientosDeBoleta = (datos: Datos, id: string) =>
 
 /**
  * Deja Movimientos como dice la boleta: crea lo que falta y corrige lo pendiente. Lo que ya se cobró,
- * se pagó o se anuló queda como está, y se cuenta en `intactos`.
+ * se pagó o se anuló queda como está, y se cuenta en `intactos`. Con `solo`, mira lo de ese depto.
  */
-export function sincronizar(b: BoletaCompleta, reparto: Reparto, datos: Datos, ahora = Date.now()) {
+export function sincronizar(
+  b: BoletaCompleta,
+  reparto: Reparto,
+  datos: Datos,
+  ahora = Date.now(),
+  solo?: string,
+) {
   const cambios: Cambio[] = []
   const intactos: Movimiento[] = []
-  const quedan = new Set(movimientosDeBoleta(datos, b.id))
-  movimientosDe(b, reparto, datos).forEach((deseado, i) => {
-    const parte = deseado.vinculo?.de === 'boleta' ? deseado.vinculo.parte : ''
+  const parteDeBoleta = (m: Deseado) => (m.vinculo?.de === 'boleta' ? m.vinculo.parte : '')
+  const va = (m: Deseado) => !solo || parteDeBoleta(m) === solo
+  const quedan = new Set(movimientosDeBoleta(datos, b.id).filter(va))
+  const deseados = movimientosDe(b, reparto, datos).filter(va)
+  deseados.forEach((deseado, i) => {
+    const parte = parteDeBoleta(deseado)
     const suyos = [...quedan].filter(
       (m) =>
         m.vinculo?.de === 'boleta' &&
@@ -616,9 +633,9 @@ export function corregirBoleta(
   }
 }
 
-function recalcular(b: BoletaCompleta, datos: Datos) {
-  const { reparto } = calcular(b, datos, b.reparto?.pctManual)
-  return { reparto, ...sincronizar(b, reparto, datos) }
+function recalcular(b: BoletaCompleta, datos: Datos, solo?: string) {
+  const { reparto } = calcular(b, datos, b.reparto?.pctManual, solo)
+  return { reparto, ...sincronizar(b, reparto, datos, Date.now(), solo) }
 }
 
 export const textoIntactos = (intactos: Movimiento[]) =>
@@ -628,23 +645,34 @@ export const textoIntactos = (intactos: Movimiento[]) =>
 
 /**
  * Después de cambiar un contrato: rehace las boletas de esa unidad que todavía tienen algo pendiente.
- * `datos` ya trae el contrato nuevo.
+ * `datos` ya trae el contrato nuevo. El gas solo si cambiaron los días de quien se va (`seIba`
+ * es su contrato de antes), y solo lo suyo: la diferencia la pone la casa, para no cambiarle el monto
+ * a otro inquilino.
  */
-export function rehacerPorContrato(datos: Datos, unidad: string) {
+export function rehacerPorContrato(datos: Datos, unidad: string, seIba?: Contrato) {
   const cambios: Cambio[] = []
   const intactos: Movimiento[] = []
   for (const b of datos.boletas) {
-    if (b.estado !== 'cargada' || !estaCompleta(b) || b.reparto?.metodo !== 'porcentaje') continue
+    if (b.estado !== 'cargada' || !estaCompleta(b) || !b.reparto) continue
+    const esGas = b.reparto.metodo === 'puntos'
+    if (b.reparto.metodo === 'fijo') continue
     if (estaCerrado(datos, mesDe(b.vto1))) continue
+    if (esGas) {
+      const otros = datos.contratos.filter((c) => c.unidad === unidad && c.id !== seIba?.id)
+      if (!seIba || otros.some((c) => diasDeContrato(c, b, datos.contratos))) continue
+      const dias = diasConContrato(unidad, b, datos.contratos)
+      if (dias === diasDeContrato(seIba, b, otros)) continue
+    }
     const suyos = movimientosDeBoleta(datos, b.id).filter((m) => m.unidad === unidad)
-    const repartida = b.servicio === 'Agua' || (b.servicio === 'Luz' && b.medidorDe === unidad)
+    const repartida =
+      esGas || b.servicio === 'Agua' || (b.servicio === 'Luz' && b.medidorDe === unidad)
     const sinCobrar =
       suyos.length === 0 ||
       datos.movimientos.some(
         (m) => m.estado === 'Pendiente' && suyos.some((suyo) => raizDe(suyo) === raizDe(m)),
       )
     if (!repartida || !sinCobrar) continue
-    const r = recalcular(b, datos)
+    const r = recalcular(b, datos, esGas ? unidad : undefined)
     if (r.reparto.cobrar[unidad] === b.reparto.cobrar[unidad] && !r.cambios.length) continue
     cambios.push({ en: 'boletas', id: b.id, dato: { ...b, reparto: r.reparto } }, ...r.cambios)
     intactos.push(...r.intactos)
