@@ -155,13 +155,12 @@ function conDependientes(datos: Datos, cambios: Cambio[], contrato: Contrato, bo
       alquileres.push({ en: 'movimientos', id: m.id, dato: { ...m, monto } })
     }
   }
-  const suyo = (d: Datos) => d.contratos.find((c) => c.id === contrato.id)
-  const cambiaSalida = suyo(datos)?.salida !== suyo(despues)?.salida
+  const deContrato = (d: Datos) => d.contratos.find((c) => c.id === contrato.id)
   const delReparto = boletas
     ? rehacerPorContrato(
         aplicar(despues, alquileres),
-        contrato.unidad,
-        cambiaSalida ? suyo(datos) : undefined,
+        deContrato(despues) ?? contrato,
+        deContrato(datos),
       )
     : { cambios: [], intactos: [] }
   return {
