@@ -4,6 +4,7 @@ import { avisosDeHoy } from '../src/dominio/avisos.ts'
 import {
   borrarAjuste,
   cerrar,
+  controlVigente,
   corregirCierre,
   guardarAjuste,
   guardarControl,
@@ -11,7 +12,7 @@ import {
   reajustar,
   ultimoControl,
 } from '../src/dominio/cierre.ts'
-import { pagar } from '../src/dominio/cobros.ts'
+import { cargar, pagar } from '../src/dominio/cobros.ts'
 import { mesDeCaja, mesesDeCaja, total } from '../src/dominio/cuentas.ts'
 import { pesos } from '../src/dominio/plata.ts'
 import { HOY, hacer, mov } from './ayuda.ts'
@@ -163,5 +164,74 @@ describe('cierre', () => {
     d = hacer(d, guardarAjuste(d, id, { ...campos, monto: -pesos(600) }))
     expect(d.ajustes[0]?.monto).toBe(-pesos(600))
     expect(() => guardarAjuste(d, null, { ...campos, fecha: '2026-11-25' })).toThrow('cerrado')
+  })
+})
+
+describe('cerrar un mes que ya terminó', () => {
+  const hoy = '2027-01-05'
+  const conEnero = () => {
+    let d = ejemplo(HOY)
+    d = hacer(
+      d,
+      cargar(d, {
+        tipo: 'Ingreso',
+        monto: pesos(500_000),
+        concepto: 'Reintegro',
+        categoria: 'Otros ingresos',
+        unidad: 'General',
+        cuenta: 'Banco',
+        fecha: '2027-01-03',
+      }),
+    )
+    return d
+  }
+
+  it('lo que se movió en enero no queda en diciembre ni se cuenta dos veces', () => {
+    const d = conEnero()
+    const hay = mesDeCaja(d, '2027-01').esperado
+    const plan = cerrar(d, { mes: '2026-12', real: hay, preparar: false }, hoy)
+    expect(plan.mensaje).toBe('Diciembre 2026 cerrado · coincide justo')
+    const c = hacer(d, plan)
+    expect(c.ajustes).toEqual(d.ajustes)
+    expect(mesDeCaja(c, '2026-12').real).toEqual(mesDeCaja(d, '2026-12').esperado)
+    expect(mesDeCaja(c, '2027-01').esperado).toEqual(hay)
+  })
+
+  it('una diferencia de verdad sigue yendo al ajuste, y el saldo queda en lo que hay', () => {
+    const d = conEnero()
+    const e = mesDeCaja(d, '2027-01').esperado
+    const hay = { banco: e.banco - pesos(10_000), efectivo: e.efectivo }
+    const c = hacer(d, cerrar(d, { mes: '2026-12', real: hay, preparar: false }, hoy))
+    expect(c.ajustes.filter((a) => a.origen === 'cierre').map((a) => a.monto)).toEqual([
+      pesos(-10_000),
+    ])
+    expect(mesDeCaja(c, '2026-12').descuadrado).toBe(false)
+    expect(mesDeCaja(c, '2027-01').esperado).toEqual(hay)
+  })
+
+  it('si en enero se pasó plata de una cuenta a la otra, ninguna queda en negativo', () => {
+    const d = conEnero()
+    const todo = total(mesDeCaja(d, '2027-01').esperado)
+    const hay = { banco: 0, efectivo: todo }
+    const c = hacer(d, cerrar(d, { mes: '2026-12', real: hay, preparar: false }, hoy))
+    const real = mesDeCaja(c, '2026-12').real
+    expect(real?.banco).toBeGreaterThanOrEqual(0)
+    expect(real?.efectivo).toBeGreaterThanOrEqual(0)
+    expect(mesDeCaja(c, '2027-01').esperado).toEqual(hay)
+    expect(mesDeCaja(c, '2026-12').descuadrado).toBe(false)
+  })
+
+  it('no se puede cerrar con menos de lo que entró después', () => {
+    const d = conEnero()
+    const hay = { banco: pesos(1_000), efectivo: 0 }
+    expect(() => cerrar(d, { mes: '2026-12', real: hay, preparar: false }, hoy)).toThrow('Fijate')
+  })
+
+  it('un control se ofrece solo si después no se movió nada', () => {
+    let d = conEnero()
+    d = hacer(d, guardarControl(d, mesDeCaja(d, '2027-01').esperado, hoy))
+    expect(controlVigente(d, hoy)?.fecha).toBe(hoy)
+    d = hacer(d, pagar(d, { items: [{ id: 'M0010' }], cuenta: 'Banco', fecha: hoy }))
+    expect(controlVigente(d, hoy)).toBeNull()
   })
 })

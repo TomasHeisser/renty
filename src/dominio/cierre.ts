@@ -3,6 +3,7 @@ import { alquileresDe, aplicar, crearAlquileres, textoEsperan } from './contrato
 import {
   cierreDe,
   esCero,
+  esperadoHoy,
   estaCerrado,
   mesDeCaja,
   mesDeControl,
@@ -162,8 +163,54 @@ export function porQueNoCerrar(datos: Datos, mes: Mes, hoy: Fecha): string {
   return mes > mesDe(hoy) ? `${mayuscula(nombreMes(mes))} todavía no empezó.` : ''
 }
 
+export type AlCierre = {
+  /** Lo que había al terminar el mes. */
+  real: PorCuenta
+  /** Lo que entró menos lo que salió desde entonces. */
+  despues: number
+  /** Plata que después del cierre cambió de cuenta: sin esto, una quedaría en negativo. */
+  pasaje: Pasaje | null
+}
+
+/**
+ * La plata se cuenta el día en que se cierra. Si el mes ya terminó, ahí también está lo que se movió
+ * después: se descuenta, para que no parezca una diferencia ni se sume otra vez en el mes siguiente.
+ */
+export function alCierre(datos: Datos, mes: Mes, contado: PorCuenta, hoy: Fecha): AlCierre {
+  const actual = mesDe(hoy)
+  if (mes >= actual) return { real: contado, despues: 0, pasaje: null }
+  const despues = restar(mesDeCaja(datos, actual).esperado, mesDeCaja(datos, mes).esperado)
+  const real = restar(contado, despues)
+  if (total(real) < 0) {
+    throw new Aviso(
+      `Desde que terminó ${nombreMes(mes)} entró más de lo que hay ahora. Fijate si falta cargar algo.`,
+    )
+  }
+  const monto = Math.max(0, -real.banco, -real.efectivo)
+  if (!monto) return { real, despues: total(despues), pasaje: null }
+  const falta = real.banco < 0 ? 'Banco' : 'Efectivo'
+  const sobra = falta === 'Banco' ? 'Efectivo' : 'Banco'
+  return {
+    real:
+      falta === 'Banco'
+        ? { banco: 0, efectivo: real.efectivo - monto }
+        : { banco: real.banco - monto, efectivo: 0 },
+    despues: total(despues),
+    pasaje: { monto, desde: falta, hacia: sobra },
+  }
+}
+
+/** Un control sirve para cerrar solo si desde entonces no se movió nada. */
+export const controlVigente = (datos: Datos, hoy: Fecha) => {
+  const control = ultimoControl(datos)
+  return control && esCero(total(control.esperado) - total(esperadoHoy(datos, hoy)))
+    ? control
+    : null
+}
+
 export type PedidoCierre = {
   mes: Mes
+  /** Lo que hay el día en que se cierra, aunque el mes haya terminado antes. */
   real: PorCuenta
   /** Se cierra unos días antes de que termine. */
   aunqueNoTermino?: boolean
@@ -172,18 +219,20 @@ export type PedidoCierre = {
 }
 
 export function cerrar(datos: Datos, pedido: PedidoCierre, hoy: Fecha): Plan {
-  const { mes, real } = pedido
-  revisarReal(real)
+  const { mes } = pedido
+  revisarReal(pedido.real)
   const motivo = porQueNoCerrar(datos, mes, hoy)
   if (motivo) throw new Aviso(motivo)
   if (mes === mesDe(hoy) && !pedido.aunqueNoTermino) {
     throw new Aviso(`${mayuscula(nombreMes(mes))} todavía no terminó.`)
   }
+  const { real, pasaje } = alCierre(datos, mes, pedido.real, hoy)
   const { resto, total: diferencia } = comparar(real, mesDeCaja(datos, mes).esperado)
   const fecha = ultimoDia(mes)
   const partes: string[] = []
   const cambios: Cambio[] = [
     { en: 'cierres', id: mes, dato: { ...cierreDe(datos, mes), id: mes, real, cerradoEl: hoy } },
+    ...(pasaje ? anotarPasaje(pasaje, hoy, 'pasaje') : []),
   ]
   for (const [cuenta, clave] of CUENTAS) {
     const monto = resto[clave]
