@@ -2,6 +2,10 @@
 
 De la más nueva a la más vieja.
 
+## 02/01/2027 — Cobros de menos, y entradas y salidas cargadas tarde
+- Al bajar un cobro, la app propone dejar pendiente lo que falta. Si fue una rebaja, se destilda.
+- Una entrada o una salida cargada tarde corrige los servicios ya aceptados de esa persona, también el gas. La diferencia la pone la casa: a los demás inquilinos no se les cambia un monto por algo que se cargó tarde.
+
 ## 02/01/2027 — Una copia del respaldo por día
 - Una sola planilla no alcanzaba: un error que no se nota enseguida también llega al respaldo. Con copias fechadas se vuelve al día anterior al error.
 - Son la excepción a "un solo ejemplar de cada archivo". Se conservan 30 días y la primera de cada mes; el script borra solo las que hizo.
