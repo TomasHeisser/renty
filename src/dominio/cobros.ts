@@ -160,6 +160,29 @@ class Filas {
       : ' · ya no queda saldo'
   }
 
+  /** De algo cobrado de menos, lo que falta queda pendiente, como si se hubiera cobrado en parte. */
+  dejarSaldo(m: Movimiento, monto: number, vencia: Fecha) {
+    const raiz = m.parteDe || m.id
+    m.parteDe = raiz
+    m.concepto = sinSaldo(m.concepto)
+    const orden = Math.max(...this.lista.filter((x) => raizDe(x) === raiz).map((x) => x.orden))
+    this.agregar({
+      fecha: vencia,
+      periodo: m.periodo,
+      tipo: m.tipo,
+      categoria: m.categoria,
+      unidad: m.unidad,
+      persona: m.persona,
+      concepto: `${m.concepto} (saldo)`,
+      monto,
+      estado: 'Pendiente',
+      cuenta: '',
+      notas: '',
+      parteDe: raiz,
+      orden: orden + 1 / 1000,
+    })
+  }
+
   cambios(): Cambio[] {
     const antes = new Map(this.antes.map((m) => [m.id, m]))
     const quedan = new Set(this.lista.map((m) => m.id))
@@ -559,7 +582,24 @@ export type Correccion = Partial<
     | 'estado'
     | 'notas'
   >
-> & { cuenta?: Cuenta }
+> & {
+  cuenta?: Cuenta
+  /** Si se baja un cobro porque pagaron de menos: lo que falta queda pendiente. */
+  dejarSaldo?: boolean
+}
+
+/**
+ * Cuánto quedaría debiendo si ese cobro en realidad fue por menos. Con un saldo ya pendiente da 0: la
+ * diferencia pasa sola a ese saldo.
+ */
+export function faltaCobrar(datos: Datos, m: Movimiento, monto: number): number {
+  if (m.tipo !== 'Ingreso' || !hecho(m) || !m.persona || !(monto > 0)) return 0
+  const conSaldo = datos.movimientos.some(
+    (x) => x.estado === 'Pendiente' && raizDe(x) === raizDe(m),
+  )
+  const queda = m.monto - monto
+  return conSaldo || queda < TOLERANCIA ? 0 : queda
+}
 
 export type PlanCorreccion = Plan & { cerrados: Mes[]; movida: Movida | null }
 
@@ -585,7 +625,7 @@ export function valorDelVinculo(datos: Datos, m: Movimiento): number | null {
 export function corregir(
   datos: Datos,
   id: string,
-  correccion: Correccion,
+  { dejarSaldo, ...correccion }: Correccion,
   permitirCerrado = false,
 ): PlanCorreccion {
   const antes = datos.movimientos.find((m) => m.id === id)
@@ -637,10 +677,15 @@ export function corregir(
   }
 
   const { ajustes, cerrados } = efectoEnCerrados(datos, antes, m, permitirCerrado)
-  const delSaldo =
+  const faltan = dejarSaldo && queda ? faltaCobrar(datos, antes, m.monto) : 0
+  let delSaldo =
     m.parteDe && queda && hecho(antes) && cambiaMonto
       ? filas.llevarAlSaldo(m, antes.monto - m.monto)
       : ''
+  if (faltan) {
+    filas.dejarSaldo(m, faltan, antes.vencia ?? antes.fecha)
+    delSaldo = ` · quedan ${plataEntera(faltan)} pendientes`
+  }
   if (m.parteDe && queda) {
     filas.marcarParte(m.parteDe)
     filas.juntar()
