@@ -419,6 +419,10 @@
   font-weight: 600;
 }
 
+.guardar[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
 @media (width >= 64rem) and (height >= 30rem) {
   .fila {
     min-height: 2.875rem;

@@ -301,6 +301,7 @@ export function Pie({
   texto,
   resumen,
   falta,
+  incompleto,
   ocupado,
   deshabilitado,
   children,
@@ -309,6 +310,8 @@ export function Pie({
   resumen?: ReactNode
   /** Qué falta para poder guardar. */
   falta?: string | undefined
+  /** Se ve apagado, pero se puede tocar: lleva a lo que falta. */
+  incompleto?: boolean | undefined
   ocupado?: boolean | undefined
   deshabilitado?: boolean | undefined
   children?: ReactNode
@@ -321,6 +324,7 @@ export function Pie({
         type="submit"
         className={styles.guardar}
         disabled={ocupado || deshabilitado}
+        aria-disabled={incompleto || undefined}
         aria-busy={ocupado || undefined}
       >
         {ocupado ? 'Guardando…' : texto}

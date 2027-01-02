@@ -7,6 +7,7 @@ import {
   diasEntre,
   type Fecha,
   fechaLarga,
+  type Mes,
   mayuscula,
   mesDe,
   nombreCorto,
@@ -470,6 +471,10 @@ export function porQueNo(b: BoletaCompleta, datos: Datos): string {
   }
   return estaCerrado(datos, mes) ? `cae en ${nombreMes(mes)}, que ya está cerrado` : ''
 }
+
+/** Las que después de cerrar ese mes ya no se van a poder aceptar. */
+export const porRevisarDelMes = (datos: Datos, mes: Mes) =>
+  datos.boletas.filter((b) => b.estado === 'porRevisar' && b.vto1 !== '' && mesDe(b.vto1) === mes)
 
 export function aceptar(
   datos: Datos,

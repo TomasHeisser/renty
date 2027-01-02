@@ -4,12 +4,13 @@ import { useDatos, useGuardar } from '../almacen/contexto.tsx'
 import { avisar } from '../comun/avisos.ts'
 import botones from '../comun/botones.module.css'
 import { Confirmar } from '../comun/Confirmar.tsx'
-import { campos, FilaPlata, Pie } from '../comun/campos.tsx'
+import { campos, FilaPlata, irAlPrimerProblema, Pie } from '../comun/campos.tsx'
 import { useHoy } from '../comun/dia.ts'
 import { Grupo, libro, Plegado, Renglon, RenglonTilde } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
 import { Nota } from '../comun/Nota.tsx'
 import { useBorrador } from '../comun/useBorrador.ts'
+import { nombreBoleta, porRevisarDelMes } from '../dominio/boletas.ts'
 import {
   alCierre,
   cerrar,
@@ -140,6 +141,7 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
   const noTermino = mes === mesDe(hoy)
   const deben = deudores(datos, mes, hoy)
   const sinPagar = pendientesHasta(datos, mes, 'Gasto')
+  const porRevisar = porRevisarDelMes(datos, mes)
   const alFin = real && calcular(() => alCierre(datos, mes, real, hoy))
   const cuenta = alFin && comparar(alFin.real, caja.esperado)
   const pide = !real
@@ -155,10 +157,13 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
     preparar: v.preparar && !estaCerrado(datos, siguiente),
   }
 
-  function enviar(evento: FormEvent) {
+  function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     setReviso(true)
-    if (pide) return
+    if (pide) {
+      irAlPrimerProblema(evento.currentTarget)
+      return
+    }
     try {
       setConfirma(cerrar(datos, pedido, hoy))
     } catch (error) {
@@ -235,6 +240,22 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
           )}
         </div>
         <div className={libro.columna}>
+          {porRevisar.length > 0 && (
+            <Grupo
+              titulo="Boletas por revisar"
+              nota={`Aceptalas antes: con ${nombreCorto(mes)} cerrado ya no se pueden cargar.`}
+            >
+              {porRevisar.map((b) => (
+                <Renglon
+                  key={b.id}
+                  titulo={nombreBoleta(b)}
+                  sub={b.vto1 && venceEl(b.vto1, hoy)}
+                  cuanto={<Monto centavos={b.monto1} />}
+                  a={`/boletas/${b.id}`}
+                />
+              ))}
+            </Grupo>
+          )}
           <Grupo titulo="Quedan debiendo" total={<Monto centavos={sumar(deben, (d) => d.total)} />}>
             {deben.length === 0 && <Renglon titulo="Nadie" apagado />}
             {deben.map((d) => (
@@ -276,11 +297,11 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
             alCambiar={(antes) => poner({ antes })}
             titulo={`Cerrarlo antes de que termine ${nombreCorto(mes)}`}
             sub={`Lo que pagues o cobres desde hoy cuenta en ${nombreCorto(siguiente)}`}
-            tonoSub={reviso && !v.antes ? 'rojo' : undefined}
+            falta={reviso && !v.antes}
           />
         )}
       </Grupo>
-      <Pie texto={tituloDeCierre(mes, pedido.preparar)} falta={pide} />
+      <Pie texto={tituloDeCierre(mes, pedido.preparar)} falta={pide} incompleto={Boolean(pide)} />
       {confirma && (
         <Confirmar
           titulo={`¿Cerrar ${nombreMes(mes)}?`}
@@ -291,6 +312,11 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
               ? [`${plural(deben.length, 'persona queda', 'personas quedan')} debiendo`]
               : []),
           ]}
+          atencion={
+            porRevisar.length
+              ? `${porRevisar.length === 1 ? 'Queda' : 'Quedan'} ${plural(porRevisar.length, 'boleta')} por revisar de ${nombreCorto(mes)}: después de cerrar no se ${porRevisar.length === 1 ? 'puede' : 'pueden'} aceptar.`
+              : undefined
+          }
           accion={`Cerrar ${nombreCorto(mes)}`}
           alCerrar={() => setConfirma(undefined)}
           alConfirmar={async () => {

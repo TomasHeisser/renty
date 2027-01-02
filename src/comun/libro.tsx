@@ -127,23 +127,32 @@ function Enlace({ a, clase, estado, children }: EnlaceProps) {
 export function RenglonTilde({
   tildado,
   alCambiar,
+  falta,
   ...renglon
-}: { tildado: boolean; alCambiar: (tildado: boolean) => void } & Pick<
-  RenglonProps,
-  'titulo' | 'sub' | 'tonoSub' | 'cuanto' | 'tono'
->) {
+}: {
+  tildado: boolean
+  alCambiar: (tildado: boolean) => void
+  /** Hay que tildarla para seguir: se marca en rojo. */
+  falta?: boolean
+} & Pick<RenglonProps, 'titulo' | 'sub' | 'tonoSub' | 'cuanto' | 'tono'>) {
   return (
     <label className={`${styles.renglon} pressable-row`}>
       <input
         type="checkbox"
         className={styles.tilde}
         checked={tildado}
+        aria-invalid={falta || undefined}
         onChange={(evento) => alCambiar(evento.target.checked)}
       />
       <span className={styles.que}>
         <span className={styles.titulo}>{renglon.titulo}</span>
         {renglon.sub && (
-          <span className={unir(styles.sub, renglon.tonoSub && styles[renglon.tonoSub])}>
+          <span
+            className={unir(
+              styles.sub,
+              falta ? styles.rojo : renglon.tonoSub && styles[renglon.tonoSub],
+            )}
+          >
             {renglon.sub}
           </span>
         )}
