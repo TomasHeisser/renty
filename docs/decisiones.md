@@ -2,6 +2,16 @@
 
 De la más nueva a la más vieja.
 
+## 02/01/2027 — Una copia del respaldo por día
+- Una sola planilla no alcanzaba: un error que no se nota enseguida también llega al respaldo. Con copias fechadas se vuelve al día anterior al error.
+- Son la excepción a "un solo ejemplar de cada archivo". Se conservan 30 días y la primera de cada mes; el script borra solo las que hizo.
+
+## 02/01/2027 — Cerrar un mes ya terminado
+- Se cuenta la plata que hay el día del cierre. Renty descuenta lo que se movió después de fin de mes y compara con lo que tenía que haber ese día.
+
+## 02/01/2027 — Corregir un pago en partes
+- El total del concepto no cambia: lo que se corrige en una parte pasa al saldo pendiente.
+
 ## 28/12/2026 — Repositorio propio y público
 - Renty reemplazó a una app en Google Apps Script sobre una planilla y compartía repositorio con ella. Se separó, sin el historial anterior, que tenía datos personales.
 - La app ya estaba escrita: se incorporó por partes, con la fecha real de cada una.
