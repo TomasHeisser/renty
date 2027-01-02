@@ -4,6 +4,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { availableParallelism } from 'node:os'
 import { devices, webkit } from 'playwright'
 
 const base = 'http://localhost:5199',
@@ -209,9 +210,12 @@ caso('iphone: el Excel se comparte', async () => {
   await boton(p, /Descargar Excel/).click()
   await p.waitForFunction(() => document.title === 'Renty 2026-12-20.xlsx, true')
 })
+// Con más páginas que procesadores, el motor deja de dibujar por segundos y los botones nunca quedan
+// quietos para tocarlos: fallaba sin que la app tuviera nada. Una página cada dos procesadores.
+const JUNTAS = Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2)))
 let mal = 0
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  Array.from({ length: JUNTAS }, async () => {
     while (casos.length) {
       const [n, f] = casos.shift()
       try {
