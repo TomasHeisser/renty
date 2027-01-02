@@ -11,8 +11,10 @@ import { Monto } from '../comun/Monto.tsx'
 import { Nota } from '../comun/Nota.tsx'
 import { useBorrador } from '../comun/useBorrador.ts'
 import {
+  alCierre,
   cerrar,
   comparar,
+  controlVigente,
   corregirCierre,
   esPasaje,
   pendientesHasta,
@@ -23,7 +25,6 @@ import {
   sePuedeReabrir,
   textoDiferencia,
   tituloDeCierre,
-  ultimoControl,
 } from '../dominio/cierre.ts'
 import { alquileresDe, crearAlquileres, sinRenovar } from '../dominio/contratos.ts'
 import {
@@ -83,6 +84,16 @@ export function CerrarMes() {
   )
 }
 
+/** Mientras se escribe, un monto imposible no muestra nada: el motivo aparece al cerrar. */
+function calcular<T>(cuenta: () => T): T | null {
+  try {
+    return cuenta()
+  } catch (error) {
+    if (error instanceof Aviso) return null
+    throw error
+  }
+}
+
 type Props = { datos: Datos; hoy: Fecha; mes: Mes; caja: MesDeCaja }
 
 const Cuenta = ({ caja }: { caja: MesDeCaja }) => (
@@ -103,7 +114,7 @@ const Cuenta = ({ caja }: { caja: MesDeCaja }) => (
 
 function Abierto({ datos, hoy, mes, caja }: Props) {
   const { guardarConConexion } = useGuardar()
-  const control = ultimoControl(datos)
+  const control = controlVigente(datos, hoy)
   const siguiente = sumarMeses(mes, 1)
   const {
     valores: v,
@@ -129,7 +140,8 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
   const noTermino = mes === mesDe(hoy)
   const deben = deudores(datos, mes, hoy)
   const sinPagar = pendientesHasta(datos, mes, 'Gasto')
-  const cuenta = real && comparar(real, caja.esperado)
+  const alFin = real && calcular(() => alCierre(datos, mes, real, hoy))
+  const cuenta = alFin && comparar(alFin.real, caja.esperado)
   const pide = !real
     ? 'Falta escribir cuánto hay en el banco y en efectivo.'
     : noTermino && !v.antes
@@ -170,7 +182,7 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
       <div className={libro.columnas}>
         <div className={libro.columna}>
           <Cuenta caja={caja} />
-          <Grupo titulo="Lo que hay de verdad">
+          <Grupo titulo={noTermino ? 'Lo que hay de verdad' : 'Lo que hay hoy de verdad'}>
             <FilaPlata
               nombre="Banco"
               valor={v.banco}
@@ -185,6 +197,13 @@ function Abierto({ datos, hoy, mes, caja }: Props) {
               problema={reviso && efectivo === null ? 'Falta el efectivo (0 si no hay nada).' : ''}
               onFocus={(evento) => evento.target.select()}
             />
+            {alFin && !esCero(alFin.despues) && (
+              <Renglon
+                titulo={`Había al terminar ${nombreCorto(mes)}`}
+                sub={`Sin lo que se movió después: ${conSigno(alFin.despues)}`}
+                cuanto={<Monto centavos={total(alFin.real)} />}
+              />
+            )}
             {cuenta && (
               <Renglon
                 forma="suma"
