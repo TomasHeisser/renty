@@ -447,7 +447,15 @@
 
   .pie {
     --abajo: 0px;
+    /* Puede quedar a cualquier altura, así que toma el fondo del lugar donde está. */
+    background-attachment: fixed;
+    background-position: 0 0;
     padding-bottom: var(--space-5);
+  }
+
+  .pie::before {
+    background-attachment: fixed;
+    background-position: 0 0;
   }
 
   .pie::after {
