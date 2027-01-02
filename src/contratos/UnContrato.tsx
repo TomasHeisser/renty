@@ -431,12 +431,9 @@ function Corregir({ c, datos }: FormProps) {
       planear={(d) => {
         const plan = corregirContrato(d, c.id, { ...v, indice: v.indice === 'ICL' ? 'ICL' : '' })
         const otros = plan.cambios.length - 1
-        return otros
-          ? {
-              ...plan,
-              detalle: [`También se actualiza lo pendiente que depende de esto (${otros}).`],
-            }
-          : plan
+        if (!otros) return plan
+        const cuantos = `También se actualiza lo pendiente que depende de esto (${otros}).`
+        return { ...plan, detalle: [...plan.detalle, cuantos] }
       }}
       valido={() => {
         setReviso(true)

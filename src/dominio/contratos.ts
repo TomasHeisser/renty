@@ -29,6 +29,7 @@ import {
   type Contrato,
   type Datos,
   GENERAL,
+  hecho,
   INMOBILIARIA,
   LOCALES,
   limpio,
@@ -135,17 +136,20 @@ export function aplicar(datos: Datos, cambios: Cambio[]): Datos {
 function conDependientes(datos: Datos, cambios: Cambio[], contrato: Contrato, boletas = true) {
   const despues = aplicar(datos, cambios)
   const alquileres: Cambio[] = []
+  const cobrados: Movimiento[] = []
   for (const m of despues.movimientos) {
     if (m.vinculo?.de !== 'contrato' || m.vinculo.id !== contrato.id) continue
     const monto = valorDelVinculo(despues, m)
+    const antes = valorDelVinculo(datos, m)
+    const cambio = monto !== null && antes !== null && monto !== antes
     if (m.parteDe) {
       // Cobrado en parte: lo que cambió el alquiler va al saldo.
-      const antes = valorDelVinculo(datos, m)
-      if (monto !== null && antes !== null && monto !== antes) {
-        alquileres.push(...(moverSaldo(despues, m, monto - antes) ?? []))
-      }
+      const delSaldo = cambio ? moverSaldo(despues, m, monto - antes) : []
+      if (delSaldo) alquileres.push(...delSaldo)
+      else cobrados.push(m)
       continue
     }
+    if (cambio && hecho(m)) cobrados.push(m)
     if (m.estado !== 'Pendiente') continue
     if (monto !== null && monto !== m.monto) {
       alquileres.push({ en: 'movimientos', id: m.id, dato: { ...m, monto } })
@@ -156,7 +160,7 @@ function conDependientes(datos: Datos, cambios: Cambio[], contrato: Contrato, bo
     : { cambios: [], intactos: [] }
   return {
     cambios: unir([...cambios, ...alquileres, ...delReparto.cambios]),
-    intactos: delReparto.intactos,
+    intactos: [...cobrados, ...delReparto.intactos],
   }
 }
 
@@ -199,15 +203,34 @@ export function confirmarAumento(datos: Datos, id: string, monto: number, hoy: F
   revisarMonto(monto)
   const antes = historialDe(datos, id).at(-1)?.monto ?? 0
   if (monto < antes) throw new Aviso(`Es menos que ahora (${plataEntera(antes)}). Revisalo.`)
+  const todo = conDependientes(datos, [nuevoMonto(id, fecha, monto)], c, false)
   return {
-    cambios: conDependientes(datos, [nuevoMonto(id, fecha, monto)], c, false).cambios,
-    mensaje: `${c.unidad}: ${plataEntera(antes)} → ${plataEntera(monto)} desde el ${ddmm(fecha)}`,
+    cambios: todo.cambios,
+    mensaje: `${c.unidad}: ${plataEntera(antes)} → ${plataEntera(monto)} desde el ${ddmm(fecha)}${textoIntactos(todo.intactos)}`,
   }
+}
+
+/** Los alquileres de después de irse ya no van. Lo cobrado no se toca: se avisa. */
+function anularDespues(datos: Datos, c: Contrato, salida: Fecha) {
+  const cambios: Cambio[] = []
+  const detalle: string[] = []
+  for (const m of datos.movimientos) {
+    if (m.tipo !== 'Ingreso' || m.categoria !== 'Alquiler' || m.unidad !== c.unidad) continue
+    if (!mismo(m.persona, c.inquilino) || m.periodo <= mesDe(salida)) continue
+    if (m.estado === 'Pendiente') {
+      cambios.push({ en: 'movimientos', id: m.id, dato: { ...m, estado: 'Anulado' } })
+      detalle.push(`Se anula ${m.concepto} (${plataEntera(m.monto)})`)
+    } else if (hecho(m)) {
+      detalle.push(`${m.concepto} ya está cobrado: si hay que devolverlo, cargalo como gasto`)
+    }
+  }
+  return { cambios, detalle }
 }
 
 /**
  * Al cambiar el día de salida, lo que se había hecho para ese día: la unidad vacía pasa a la fecha
- * nueva y, si se queda más, vuelven los alquileres que se habían anulado.
+ * nueva; si se queda más, vuelven los alquileres que se habían anulado, y si se va antes se anulan los
+ * que siguen.
  */
 function porLaSalida(datos: Datos, antes: Contrato, c: Contrato) {
   const cambios: Cambio[] = []
@@ -229,7 +252,13 @@ function porLaSalida(datos: Datos, antes: Contrato, c: Contrato) {
         : `${c.unidad} sigue con gente`,
     )
   }
-  if (c.salida && c.salida < antes.salida) return { cambios, detalle }
+  if (c.salida && c.salida < antes.salida) {
+    const sobran = anularDespues(datos, c, c.salida)
+    return {
+      cambios: [...cambios, ...sobran.cambios],
+      detalle: [...detalle, ...sobran.detalle],
+    }
+  }
   const alquileres = datos.movimientos.filter(
     (m) =>
       m.tipo === 'Ingreso' &&
@@ -274,12 +303,14 @@ export function renovar(
     ...salida.cambios,
     ...(cambia ? [nuevoMonto(id, pedido.desde, pedido.monto)] : []),
   ]
+  const todo = conDependientes(datos, cambios, c)
   return {
-    cambios: conDependientes(datos, cambios, c).cambios,
+    cambios: todo.cambios,
     detalle: salida.detalle,
     mensaje:
       `${c.inquilino}: renovado hasta el ${fechaLarga(pedido.salida)}` +
-      (cambia ? ` · ${plataEntera(antes)} → ${plataEntera(pedido.monto)}` : ''),
+      (cambia ? ` · ${plataEntera(antes)} → ${plataEntera(pedido.monto)}` : '') +
+      textoIntactos(todo.intactos),
   }
 }
 
@@ -457,23 +488,9 @@ export function baja(datos: Datos, id: string, salida: Fecha, hoy: Fecha) {
       detalle.push(`${c.unidad} queda vacía desde el ${fechaLarga(vacia)}`)
     }
   }
-  const despues = datos.movimientos.filter(
-    (m) =>
-      m.tipo === 'Ingreso' &&
-      m.categoria === 'Alquiler' &&
-      m.unidad === c.unidad &&
-      mismo(m.persona, c.inquilino) &&
-      m.periodo > mesDe(salida) &&
-      m.estado !== 'Anulado',
-  )
-  for (const m of despues) {
-    if (m.estado === 'Pendiente') {
-      cambios.push({ en: 'movimientos', id: m.id, dato: { ...m, estado: 'Anulado' } })
-      detalle.push(`Se anula ${m.concepto} (${plataEntera(m.monto)})`)
-    } else {
-      detalle.push(`${m.concepto} ya está cobrado: si hay que devolverlo, cargalo como gasto`)
-    }
-  }
+  const sobran = anularDespues(datos, c, salida)
+  cambios.push(...sobran.cambios)
+  detalle.push(...sobran.detalle)
   const todo = conDependientes(datos, cambios, c)
   return {
     cambios: todo.cambios,
@@ -490,7 +507,11 @@ export type CamposContrato = Pick<
 >
 
 /** Corrige los datos de un contrato. Si cambia el nombre, también en lo que ya está cargado. */
-export function corregirContrato(datos: Datos, id: string, campos: CamposContrato): Plan {
+export function corregirContrato(
+  datos: Datos,
+  id: string,
+  campos: CamposContrato,
+): Plan & { detalle: string[] } {
   const antes = buscar(datos, id)
   const inquilino = limpio(campos.inquilino)
   if (!inquilino) throw new Aviso('Falta el nombre.')
@@ -525,10 +546,12 @@ export function corregirContrato(datos: Datos, id: string, campos: CamposContrat
       }
     }
   }
-  cambios.push(...porLaSalida(aplicar(datos, cambios), antes, contrato).cambios)
+  const salida = porLaSalida(aplicar(datos, cambios), antes, contrato)
+  cambios.push(...salida.cambios)
   const todo = conDependientes(datos, cambios, contrato, mudaDeFechas)
   return {
     cambios: todo.cambios,
+    detalle: salida.detalle,
     mensaje: `${inquilino}: guardado${textoIntactos(todo.intactos)}`,
   }
 }
@@ -562,9 +585,10 @@ export function corregirMonto(
     }
     cambio = { en: 'alquileres', id: dato.id, dato }
   }
+  const todo = conDependientes(datos, [cambio], c, false)
   return {
-    cambios: conDependientes(datos, [cambio], c, false).cambios,
-    mensaje: `${c.unidad}: historial de alquileres corregido`,
+    cambios: todo.cambios,
+    mensaje: `${c.unidad}: historial de alquileres corregido${textoIntactos(todo.intactos)}`,
   }
 }
 
