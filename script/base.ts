@@ -118,8 +118,9 @@ export type Escritura = {
 
 const POR_VEZ = 400
 
-/** Cada tanda se guarda entera o no se guarda. */
-export function guardar(escrituras: Escritura[]) {
+/** Cada tanda se guarda entera o no se guarda. Devuelve cuándo quedó guardada cada una. */
+export function guardar(escrituras: Escritura[]): string[] {
+  const guardados: string[] = []
   // Un cambio que quedó sin enviar en un dispositivo no puede apoyarse en lo que había antes de esto.
   const marca = { op: `script-${Utilities.getUuid()}`, opAntes: '' }
   for (let i = 0; i < escrituras.length; i += POR_VEZ) {
@@ -134,8 +135,10 @@ export function guardar(escrituras: Escritura[]) {
         ...(currentDocument && { currentDocument }),
       }
     })
-    llamar(':commit', { writes })
+    const r: { writeResults: { updateTime: string }[] } = llamar(':commit', { writes })
+    guardados.push(...r.writeResults.map((w) => w.updateTime))
   }
+  return guardados
 }
 const sinId = (dato: object) =>
   Object.fromEntries(Object.entries(dato).filter(([clave]) => clave !== 'id'))

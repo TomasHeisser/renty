@@ -70,6 +70,8 @@ export type Incorporada = {
   /** Ya estaban, y ahora tienen su PDF. */
   completadas: number
   yaEstaban: number
+  /** Hay otra por revisar del mismo vencimiento, con otro monto: se avisa en esa. */
+  distintas: number
   /** Vencen antes de que empezara la cuenta: están pagas y en el historial. */
   viejas: number
 }
@@ -77,7 +79,7 @@ export type Incorporada = {
 const esMismoMedidor = (b: Boleta, l: Pick<Leida, 'servicio' | 'medidorDe'>) =>
   b.servicio === l.servicio && b.medidorDe === l.medidorDe
 /** El mail de EPE trae el monto sin centavos: alcanza con que coincidan los pesos. */
-const esMismoMonto = (a: number, b: number) => a > 0 && Math.abs(a - b) < PESO
+export const esMismoMonto = (a: number, b: number) => a > 0 && Math.abs(a - b) < PESO
 const LARGO_NOTAS = 1500
 export const unirNotas = (...notas: string[]) =>
   notas.filter(Boolean).join('. ').slice(0, LARGO_NOTAS)
@@ -124,11 +126,31 @@ export function incorporar(
   origen: Origen,
 ): Incorporada {
   const { fechaInicial, redondeo } = datos.config
-  const r: Incorporada = { guardar: [], nuevas: 0, completadas: 0, yaEstaban: 0, viejas: 0 }
+  const r: Incorporada = {
+    guardar: [],
+    nuevas: 0,
+    completadas: 0,
+    yaEstaban: 0,
+    distintas: 0,
+    viejas: 0,
+  }
+  // Un id ya usado es de otra boleta, aunque esté aceptada o descartada: nunca se vuelve a usar.
+  const usados = new Set(datos.boletas.map((b) => b.id))
+  const idNuevo = (n: number) => {
+    const base = `${origen.grupo.replace(':', '-')}-${n}`
+    let id = base
+    for (let otro = 2; usados.has(id); otro++) id = `${base}-${otro}`
+    usados.add(id)
+    return id
+  }
   const suyas = datos.boletas.filter((b) => esMismoMedidor(b, leida))
   const porRevisar = suyas.filter((b) => b.estado === 'porRevisar')
-  // Las que no se habían podido leer no tienen ni vencimiento: la primera cuota ocupa su lugar.
-  const sinLeer = porRevisar.filter((b) => !b.vto1 && (b.grupo === origen.grupo || b.faltaPdf))
+  // Las que no se habían podido leer no tienen ni vencimiento: la primera cuota ocupa su lugar. El de
+  // otro mail, solo un PDF que se subió a mano para eso.
+  const aMano = origen.grupo.startsWith('pdf:')
+  const sinLeer = porRevisar.filter(
+    (b) => !b.vto1 && (b.grupo === origen.grupo || (aMano && b.faltaPdf)),
+  )
 
   for (const [i, c] of leida.cuotas.entries()) {
     if (c.vto1 < fechaInicial) {
@@ -165,11 +187,12 @@ export function incorporar(
       if (!esMismoMonto(espera.monto1, c.monto1) && !espera.notas.includes(nota)) {
         r.guardar.push({ ...espera, notas: unirNotas(nota, espera.notas) })
       }
-      r.yaEstaban++
+      if (esMismoMonto(espera.monto1, c.monto1)) r.yaEstaban++
+      else r.distintas++
       continue
     }
     const lugar = espera ?? sinLeer.shift()
-    const id = lugar?.id ?? `${origen.grupo.replace(':', '-')}-${i + 1}`
+    const id = lugar?.id ?? idNuevo(i + 1)
     r.guardar.push({
       ...(lugar?.v !== undefined && { v: lugar.v }),
       ...campos,
