@@ -139,6 +139,14 @@ button:not(:disabled):active,
   background-color: var(--pressed, var(--color-pressed));
 }
 
+/* Con movimiento reducido el toque se nota solo por el color. */
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  .pressable:active {
+    transform: none;
+  }
+}
+
 /* En un teléfono, el fondo quedaría marcado después de tocar. */
 @media (hover: hover) and (pointer: fine) {
   button:not(:disabled):hover,

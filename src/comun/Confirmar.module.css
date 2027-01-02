@@ -19,6 +19,14 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .dialogo {
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
 .dialogo::backdrop {
   background: var(--color-scrim);
 }

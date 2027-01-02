@@ -135,9 +135,3 @@
     --shadow-glass: 0 0 0 1px var(--color-field-border);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-short: 0ms;
-  }
-}

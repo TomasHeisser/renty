@@ -288,6 +288,12 @@
   transition: transform var(--duration-short) var(--ease-out);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .interruptor::after {
+    transition: none;
+  }
+}
+
 .interruptor:checked {
   background: var(--color-accent-fill);
   box-shadow: none;

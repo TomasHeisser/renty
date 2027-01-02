@@ -26,7 +26,9 @@ export function useDeslizar(alDescartar: () => void) {
     const deGolpe = actual.velocidad > RAPIDO && evento.timeStamp - actual.cuando < QUIETO_MS
     if (puede && recorrido > 0 && (recorrido > LEJOS_PX || deGolpe)) {
       // Sigue para el mismo lado, en lugar de volver antes de irse.
-      style.transform = 'translateY(-150%)'
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        style.transform = 'translateY(-150%)'
+      }
       alDescartar()
     } else style.transform = ''
   }

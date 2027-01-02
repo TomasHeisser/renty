@@ -49,19 +49,6 @@
     visibility 0ms 150ms;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .aviso,
-  .aviso[aria-hidden="true"] {
-    transform: none;
-  }
-
-  .aviso {
-    @starting-style {
-      transform: none;
-    }
-  }
-}
-
 .error {
   color: var(--color-danger);
   border-color: var(--color-danger);
@@ -91,12 +78,27 @@
     margin: 0;
   }
 
-  .aviso,
-  .aviso[aria-hidden="true"] {
-    transform: translateY(0);
-
+  .aviso {
     @starting-style {
       transform: translateY(50%);
+    }
+  }
+
+  .aviso[aria-hidden="true"] {
+    transform: translateY(50%);
+  }
+}
+
+/* Al final, para que valga también en la computadora. */
+@media (prefers-reduced-motion: reduce) {
+  .aviso,
+  .aviso[aria-hidden="true"] {
+    transform: none;
+  }
+
+  .aviso {
+    @starting-style {
+      transform: none;
     }
   }
 }
