@@ -1,15 +1,28 @@
 import { IconX } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import styles from './Avisador.module.css'
-import { cerrarAviso, frenarAviso, seguirAviso, useAviso } from './avisos.ts'
+import {
+  cerrarAviso,
+  cerrarPerdido,
+  frenarAviso,
+  seguirAviso,
+  useAviso,
+  usePerdido,
+} from './avisos.ts'
 import { useDeslizar } from './deslizar.ts'
 
-export function Avisador() {
-  const aviso = useAviso()
+export const Avisador = () => (
+  <>
+    <Uno aviso={usePerdido()} cerrar={cerrarPerdido} />
+    <Uno aviso={useAviso()} cerrar={cerrarAviso} />
+  </>
+)
+
+function Uno({ aviso, cerrar }: { aviso: ReturnType<typeof useAviso>; cerrar: () => void }) {
   // El último sigue dibujado al cerrarse, para que se vaya de a poco y no de golpe.
   const [ultimo, setUltimo] = useState(aviso)
   if (aviso && aviso !== ultimo) setUltimo(aviso)
-  const deslizar = useDeslizar(cerrarAviso)
+  const deslizar = useDeslizar(cerrar)
 
   // Al cambiar de aplicación, el aviso espera: si no, Deshacer desaparecería sin haberlo visto.
   useEffect(() => {
@@ -19,7 +32,7 @@ export function Avisador() {
   }, [])
 
   function hacer() {
-    cerrarAviso()
+    cerrar()
     aviso?.accion?.hacer()
   }
 
@@ -49,7 +62,7 @@ export function Avisador() {
             type="button"
             className={styles.cerrar}
             aria-label="Cerrar aviso"
-            onClick={cerrarAviso}
+            onClick={cerrar}
           >
             <IconX aria-hidden="true" size={20} />
           </button>

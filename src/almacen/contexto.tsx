@@ -8,6 +8,7 @@ import {
   deshacerOperacion,
   type Foto,
   mismoDato,
+  noSeGuardo,
   type Operacion,
   RECHAZADO,
 } from './almacen.ts'
@@ -44,6 +45,9 @@ const mostrarError = (error: unknown) => {
   })
 }
 
+/** Lo que se espera al servidor antes de dejar seguir, si se cortó la señal justo al confirmar. */
+const PACIENCIA_MS = 8000
+
 type Opciones = {
   /** Lo que dice el aviso, si no es el mensaje del plan. `null`: sin aviso. */
   texto?: string | null
@@ -65,13 +69,18 @@ export function useGuardar() {
     function enviar(operacion: Operacion) {
       const envio = almacen.escribir(operacion)
       esperarEnvio(envio)
-      envio.catch(() => avisar({ texto: RECHAZADO, esError: true }))
       return envio
+    }
+
+    /** Ya se dio por guardado: si después no se acepta, se dice qué fue. */
+    function seguir(operacion: Operacion, envio: Promise<void>) {
+      envio.catch(() => avisar({ texto: noSeGuardo(operacion.mensaje), queda: true }))
     }
 
     function deshacer(operacion: Operacion) {
       try {
-        enviar(deshacerOperacion(datosDeAhora(), operacion))
+        const vuelta = deshacerOperacion(datosDeAhora(), operacion)
+        seguir(vuelta, enviar(vuelta))
         avisar({ texto: `Deshecho: ${operacion.mensaje}` })
         return true
       } catch (error) {
@@ -100,7 +109,7 @@ export function useGuardar() {
           const plan = planear(datos)
           if (plan.cambios.length === 0) return plan
           const operacion = armarOperacion(datos, plan.cambios, plan.mensaje)
-          enviar(operacion)
+          seguir(operacion, enviar(operacion))
           anunciar(operacion, opciones)
           return plan
         } catch (error) {
@@ -126,11 +135,22 @@ export function useGuardar() {
           }
           if (plan.cambios.length === 0) return plan
           const operacion = armarOperacion(datos, plan.cambios, plan.mensaje)
-          await enviar(operacion)
-          anunciar(operacion, opciones)
+          const envio = enviar(operacion)
+          const llego = await Promise.race([
+            envio.then(() => true),
+            new Promise<false>((listo) => setTimeout(() => listo(false), PACIENCIA_MS)),
+          ])
+          if (llego) anunciar(operacion, opciones)
+          else {
+            // Ya quedó anotado en el dispositivo: no hay que repetirlo.
+            seguir(operacion, envio)
+            avisar({
+              texto: `${operacion.mensaje}. Se cortó la señal: se envía solo cuando vuelva.`,
+            })
+          }
           return plan
         } catch (error) {
-          if (error instanceof Aviso || !esDeFirestore(error)) mostrarError(error)
+          mostrarError(esDeFirestore(error) ? new Aviso(RECHAZADO) : error)
           return null
         }
       },
@@ -138,7 +158,7 @@ export function useGuardar() {
   }, [almacen])
 }
 
-/** `enviar` ya avisó lo que rechazó el servidor. */
+/** El servidor no aceptó el cambio. */
 const esDeFirestore = (error: unknown) => error instanceof Error && 'code' in error
 
 /** Compara dos planes sin mirar los ids, que se generan cada vez. */
