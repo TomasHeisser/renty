@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { tomarError } from './avisos.ts'
 import botones from './botones.module.css'
 import styles from './Confirmar.module.css'
 
@@ -23,6 +24,7 @@ export function Confirmar(props: Props) {
   const { titulo, detalle = [], atencion, accion, peligro, alCerrar, alConfirmar } = props
   const dialogo = useRef<HTMLDialogElement>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [problema, setProblema] = useState('')
   const id = useId()
 
   useEffect(() => {
@@ -33,9 +35,12 @@ export function Confirmar(props: Props) {
 
   async function confirmar() {
     setOcupado(true)
+    setProblema('')
     const listo = await alConfirmar()
     setOcupado(false)
     if (listo) alCerrar()
+    // El aviso de siempre queda detrás de esta ventana: se dice acá.
+    else setProblema(tomarError())
   }
 
   return (
@@ -59,6 +64,9 @@ export function Confirmar(props: Props) {
         </ul>
       )}
       {atencion && <p className={styles.atencion}>{atencion}</p>}
+      <p role="alert" className={styles.problema}>
+        {problema}
+      </p>
       <div className={styles.botones}>
         <button
           type="button"

@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 export type ContenidoAviso = {
   texto: string
   esError?: boolean
+  /** Algo que ya se había dado por guardado y no quedó: no lo tapa ningún otro aviso. */
+  queda?: boolean
   accion?: { nombre: string; hacer: () => void }
 }
 /** Con un número propio: si se repite el mismo texto, es otro aviso y se vuelve a anunciar. */
@@ -14,18 +16,24 @@ const VISIBLE_CON_ACCION_MS = 10_000
 
 let cuenta = 0
 let abierto: Abierto | null = null
+let perdido: Abierto | null = null
 let reloj: ReturnType<typeof setTimeout> | undefined
 const oyentes = new Set<() => void>()
 
-function poner(aviso: Abierto | null) {
-  abierto = aviso
+const anunciar = () => {
   for (const oyente of oyentes) oyente()
 }
 
 /** Muestra un aviso breve. Los errores quedan hasta que se cierran, para que no pasen inadvertidos. */
 export function avisar(aviso: ContenidoAviso) {
   cuenta += 1
-  poner({ ...aviso, id: cuenta })
+  const nuevo = { ...aviso, id: cuenta }
+  if (aviso.queda) {
+    // Si se pierden varios, se ven todos juntos.
+    if (perdido) nuevo.texto = `${perdido.texto}\n${aviso.texto}`
+    perdido = { ...nuevo, esError: true }
+  } else abierto = nuevo
+  anunciar()
   seguirAviso()
 }
 
@@ -41,14 +49,25 @@ export function seguirAviso() {
 
 export function cerrarAviso() {
   clearTimeout(reloj)
-  poner(null)
+  abierto = null
+  anunciar()
 }
 
-export const useAviso = () =>
-  useSyncExternalStore(
-    (oyente) => {
-      oyentes.add(oyente)
-      return () => oyentes.delete(oyente)
-    },
-    () => abierto,
-  )
+export function cerrarPerdido() {
+  perdido = null
+  anunciar()
+}
+
+/** El error que se acaba de mostrar, para decirlo en otro lado: el aviso se cierra. */
+export function tomarError(): string {
+  const texto = abierto?.esError ? abierto.texto : ''
+  if (texto) cerrarAviso()
+  return texto
+}
+
+const suscribir = (oyente: () => void) => {
+  oyentes.add(oyente)
+  return () => oyentes.delete(oyente)
+}
+export const useAviso = () => useSyncExternalStore(suscribir, () => abierto)
+export const usePerdido = () => useSyncExternalStore(suscribir, () => perdido)

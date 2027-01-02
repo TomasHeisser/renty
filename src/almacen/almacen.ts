@@ -62,6 +62,9 @@ export type Almacen = {
 
 export const RECHAZADO =
   'Eso cambió desde otro dispositivo y no se guardó. Fijate cómo quedó y hacelo de nuevo.'
+/** Algo que ya se veía guardado y el servidor no aceptó. Dice qué fue, para poder rehacerlo. */
+export const noSeGuardo = (mensaje: string) =>
+  `No se guardó: ${mensaje}. Cambió desde otro dispositivo: fijate cómo quedó y hacelo de nuevo.`
 export const SIN_CONEXION =
   'Para esto hace falta conexión. Conectate y probá de nuevo: no se guardó nada.'
 

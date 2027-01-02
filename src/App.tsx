@@ -12,6 +12,7 @@ import { Avisador } from './comun/Avisador.tsx'
 import { conservarDatos } from './comun/almacenamiento.ts'
 import { avisar } from './comun/avisos.ts'
 import { libro } from './comun/libro.tsx'
+import { SiFalla } from './comun/SiFalla.tsx'
 import { seguirTeclado } from './comun/teclado.ts'
 import { Configuracion } from './configuracion/Configuracion.tsx'
 import { rutasDeConfiguracion } from './configuracion/rutas.tsx'
@@ -47,7 +48,7 @@ export function App() {
         <UpdateNotice />
         <Avisador />
       </div>
-      {import.meta.env.VITE_DEMO ? <Demo /> : <ConSesion />}
+      <SiFalla>{import.meta.env.VITE_DEMO ? <Demo /> : <ConSesion />}</SiFalla>
     </>
   )
 }
@@ -63,7 +64,7 @@ function ConSesion() {
 const rechazado = (mensaje: string) =>
   avisar({
     texto: `Quedó sin guardar algo que hiciste sin conexión: ${mensaje}. Hacelo de nuevo.`,
-    esError: true,
+    queda: true,
   })
 
 function DelDueno({ email }: { email: string }) {
@@ -87,6 +88,15 @@ function Todo({ almacen, email }: { almacen: Almacen; email: string }) {
 
 function ConDatos({ email }: { email: string }) {
   const { datos, problema } = useFoto()
+  const viejos = Boolean(datos && problema)
+  useEffect(() => {
+    if (!viejos) return
+    avisar({
+      texto:
+        'Se cortó la lectura de los datos: lo que ves puede no ser lo último. Cerrá Renty y volvé a abrirla.',
+      queda: true,
+    })
+  }, [viejos])
   if (datos) return <Pantallas email={email} />
   if (problema) return <SinDatos motivo={problema} email={email} />
   return <Esqueleto />
