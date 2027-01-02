@@ -8,8 +8,15 @@ import {
   corregirBoleta,
   repartirEntreInquilinos,
 } from '../src/dominio/boletas.ts'
-import { cargar, cobrar } from '../src/dominio/cobros.ts'
-import { alta, baja, corregirContrato, crearAlquileres, renovar } from '../src/dominio/contratos.ts'
+import { cargar, cobrar, corregir } from '../src/dominio/cobros.ts'
+import {
+  alta,
+  baja,
+  corregirContrato,
+  corregirMonto,
+  crearAlquileres,
+  renovar,
+} from '../src/dominio/contratos.ts'
 import { liquidar } from '../src/dominio/liquidacion.ts'
 import { pesos } from '../src/dominio/plata.ts'
 import type { Boleta, Contrato, Datos, Movimiento } from '../src/dominio/tipos.ts'
@@ -78,6 +85,45 @@ describe('lo que encontró la revisión', () => {
     d = hacer(d, corregirContrato(d, 'c-uno', { ...c, salida: '' }))
     expect(d.ocupacion.some((o) => o.unidad === 'Depto 1' && o.personas === 0)).toBe(false)
     expect(sinOrden(d)).toEqual(antes)
+  })
+
+  it('adelantar una salida anula los alquileres que ya no van, y no toca lo cobrado', () => {
+    let d = ejemplo(HOY)
+    d = hacer(d, baja(d, 'c-uno', '2027-03-31', HOY))
+    for (const mes of ['2027-01', '2027-02', '2027-03']) d = hacer(d, crearAlquileres(d, mes))
+    const marzo = d.movimientos.find((m) => m.unidad === 'Depto 1' && m.periodo === '2027-03')
+    const pago = { estado: 'Cobrado', cuenta: 'Banco', fecha: HOY } as const
+    d = hacer(d, corregir(d, marzo?.id ?? '', pago))
+    const c = d.contratos.find((x) => x.id === 'c-uno')
+    if (!c) throw new Error()
+    const plan = corregirContrato(d, 'c-uno', { ...c, salida: '2027-01-31' })
+    expect(plan.detalle).toEqual([
+      'Depto 1 queda vacía desde el 01/02/2027',
+      'Se anula Alquiler febrero ($285.000)',
+      'Alquiler marzo ya está cobrado: si hay que devolverlo, cargalo como gasto',
+    ])
+    d = hacer(d, plan)
+    const suyos = d.movimientos.filter(
+      (m) => m.unidad === 'Depto 1' && m.categoria === 'Alquiler' && m.periodo >= '2027-01',
+    )
+    expect(suyos.map((m) => [m.periodo, m.estado]).sort()).toEqual([
+      ['2027-01', 'Pendiente'],
+      ['2027-02', 'Anulado'],
+      ['2027-03', 'Cobrado'],
+    ])
+  })
+
+  it('un monto nuevo dice qué alquiler ya estaba cobrado con el anterior', () => {
+    let d = ejemplo(HOY)
+    d = hacer(d, crearAlquileres(d, '2027-01'))
+    const enero = d.movimientos.find(
+      (m) => m.unidad === 'Depto 1' && m.periodo === '2027-01' && m.categoria === 'Alquiler',
+    )
+    const pago = { estado: 'Cobrado', cuenta: 'Banco', fecha: HOY } as const
+    d = hacer(d, corregir(d, enero?.id ?? '', pago))
+    const plan = corregirMonto(d, 'c-uno', { desde: '2027-01-01', monto: pesos(300_000) })
+    expect(plan.mensaje).toContain('no cambió lo que ya se movió: Alquiler enero ($285.000)')
+    expect(hacer(d, plan).movimientos.find((m) => m.id === enero?.id)?.monto).toBe(pesos(285_000))
   })
 
   it('después de una liquidación, si se queda, lo nuevo se le cobra', () => {
