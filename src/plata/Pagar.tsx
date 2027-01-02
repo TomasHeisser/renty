@@ -13,6 +13,7 @@ import {
 import { useHoy } from '../comun/dia.ts'
 import { Grupo, libro, Plegado, RenglonTilde, Vacio } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
+import { useBorrador } from '../comun/useBorrador.ts'
 import { pagar } from '../dominio/cobros.ts'
 import { mesDe, problemaDeFecha, sumarMeses } from '../dominio/fechas.ts'
 import { porPagar } from '../dominio/inicio.ts'
@@ -33,12 +34,20 @@ export function Pagar() {
   const [params] = useSearchParams()
   const mes = mesDe(hoy)
   const todos = porPagar(datos, sumarMeses(mes, 240))
-  const [tildados, setTildados] = useState<string[]>(
-    () => params.get('ids')?.split(',').filter(Boolean) ?? [],
+  const {
+    valores: { tildados, montos, cuenta, fecha },
+    poner,
+  } = useBorrador(
+    'pagar',
+    {
+      tildados: params.get('ids')?.split(',').filter(Boolean) ?? [],
+      montos: {} as Record<string, string>,
+      cuenta: 'Banco' as CuentaReal,
+      fecha: '',
+    },
+    'lo que ibas a pagar',
+    (v) => todos.some((m) => v.tildados.includes(m.id)),
   )
-  const [montos, setMontos] = useState<Record<string, string>>({})
-  const [cuenta, setCuenta] = useState<CuentaReal>('Banco')
-  const [fecha, setFecha] = useState('')
   const [enCerrado, setEnCerrado] = useState(false)
   const [reviso, setReviso] = useState(false)
 
@@ -75,8 +84,7 @@ export function Pagar() {
     )
     if (!plan) return
     // Se queda acá, para seguir pagando.
-    setTildados([])
-    setMontos({})
+    poner({ tildados: [], montos: {} })
     setReviso(false)
   }
 
@@ -84,7 +92,9 @@ export function Pagar() {
     <RenglonTilde
       key={m.id}
       tildado={tildados.includes(m.id)}
-      alCambiar={(si) => setTildados(si ? [...tildados, m.id] : tildados.filter((x) => x !== m.id))}
+      alCambiar={(si) =>
+        poner({ tildados: si ? [...tildados, m.id] : tildados.filter((x) => x !== m.id) })
+      }
       titulo={partirConcepto(m.concepto).titulo}
       sub={cuandoVence(m, hoy)}
       tonoSub={m.fecha < hoy ? 'rojo' : undefined}
@@ -107,7 +117,9 @@ export function Pagar() {
                 className={botones.link}
                 onClick={() => {
                   const otras = tildados.filter((id) => !vencidas.some((m) => m.id === id))
-                  setTildados(todasTildadas ? otras : [...otras, ...vencidas.map((m) => m.id)])
+                  poner({
+                    tildados: todasTildadas ? otras : [...otras, ...vencidas.map((m) => m.id)],
+                  })
                 }}
               >
                 {todasTildadas ? 'Destildar' : 'Tildar todas'}
@@ -133,12 +145,12 @@ export function Pagar() {
               nombre="Pagado con"
               opciones={CUENTAS}
               valor={cuenta}
-              alCambiar={setCuenta}
+              alCambiar={(nueva) => poner({ cuenta: nueva })}
             />
             <FilaFecha
               nombre="Fecha"
               valor={laFecha}
-              alCambiar={setFecha}
+              alCambiar={(nueva) => poner({ fecha: nueva })}
               problema={reviso ? problemaDeFecha(laFecha) : ''}
               ayuda={avisoFecha}
             />
@@ -151,7 +163,7 @@ export function Pagar() {
                   key={m.id}
                   nombre={partirConcepto(m.concepto).titulo}
                   valor={escrito(m)}
-                  alCambiar={(texto) => setMontos({ ...montos, [m.id]: texto })}
+                  alCambiar={(texto) => poner({ montos: { ...montos, [m.id]: texto } })}
                   exacto={montos[m.id] === undefined}
                   problema={reviso && !montoDe(m) ? 'Falta el monto.' : ''}
                 />
