@@ -55,6 +55,7 @@ export type Planilla = {
 export type Archivo = {
   getId(): string
   getUrl(): string
+  getBlob(): Blob
   moveTo(carpeta: Carpeta): void
 }
 export type Carpeta = {

@@ -20,6 +20,7 @@ import {
 import type { Blob } from './google.ts'
 import {
   contar,
+  esMismoMonto,
   type Incorporada,
   incorporar,
   leerPdf,
@@ -68,14 +69,16 @@ export function abrirMesa(): Mesa {
     poner(nuevas) {
       if (nuevas.length === 0) return
       const con = nuevas.map((b) => ({ ...b, v: (b.v ?? 0) + 1 }))
-      guardar(
+      const cuando = guardar(
         con.map((dato) => {
           const guardado = guardados.get(dato.id)
           return { en: 'boletas', id: dato.id, dato, ...(guardado && { si: { guardado } }) }
         }),
       )
-      // Lo recién guardado ya no se vuelve a tocar en esta pasada con la fecha de antes.
-      for (const { id, guardado } of leerLista('boletas')) guardados.set(id, guardado)
+      // Solo lo recién guardado: las demás pueden haber cambiado en la app desde que se leyeron.
+      con.forEach(({ id }, i) => {
+        guardados.set(id, cuando[i] ?? '')
+      })
       const ids = new Set(con.map((b) => b.id))
       mesa.boletas = [...mesa.boletas.filter((b) => !ids.has(b.id)), ...con]
     },
@@ -113,11 +116,18 @@ export function revisarMail(aPedido: boolean, hasta = Date.now() + 4 * 60_000): 
         suma.faltaron = true
         continue
       }
-      const mail = leerMail(id)
-      const clase = clasificar(quien.proveedor, mail, mesa.cuentas)
-      const listo = clase.boleta && cargarMail(quien, mail, clase, mesa, suma)
-      if (listo === 'cargado') etiquetar(id, etiqueta)
-      else if (!clase.boleta || listo === 'ajeno') ignorados.push(id)
+      try {
+        const mail = leerMail(id)
+        const clase = clasificar(quien.proveedor, mail, mesa.cuentas)
+        const listo = clase.boleta && cargarMail(quien, mail, clase, mesa, suma)
+        if (listo === 'cargado') etiquetar(id, etiqueta)
+        else if (!clase.boleta || listo === 'aparte') ignorados.push(id)
+      } catch (error) {
+        // Uno que falla no frena a los demás. Se vuelve a probar en la próxima pasada.
+        // biome-ignore lint/suspicious/noConsole: queda en el registro del script.
+        console.error(`Un mail de ${quien.proveedor}: ${error}`)
+        suma.sinLeer++
+      }
     }
   }
   propiedades.setProperty(IGNORADOS, JSON.stringify(ignorados.slice(-MAXIMO_IGNORADOS)))
@@ -149,7 +159,8 @@ export function contarRevision(s: Suma, cargados: number): string {
 }
 
 /**
- * `cargado`: ya se puede borrar el mail. `ajeno`: no es de la casa. `pendiente`: hay que volver a mirarlo.
+ * `cargado`: ya se puede borrar el mail. `aparte`: no es de la casa, o hay otra con otro monto y conviene
+ * conservarlo. `pendiente`: hay que volver a mirarlo.
  */
 function cargarMail(
   quien: DeQuien,
@@ -157,26 +168,23 @@ function cargarMail(
   clase: Extract<Clase, { boleta: true }>,
   mesa: Mesa,
   suma: Suma,
-): 'cargado' | 'ajeno' | 'pendiente' {
+): 'cargado' | 'aparte' | 'pendiente' {
   const origen: Origen = {
     grupo: `mail:${mail.id}`,
     recibida: mail.fecha,
     link: enlaceAlMail(mail.id),
   }
   if (quien.proveedor === 'EPE') return cargarEpe(quien, mail, clase.cliente, origen, mesa, suma)
+  let leida: Leida
   try {
     const r = leerDelMail(quien, mail, mesa)
-    if (typeof r === 'string') return 'ajeno'
-    const { leida, pdf } = r
+    if (typeof r === 'string') return 'aparte'
+    leida = r.leida
     const { fechaInicial } = mesa.config
     // Solo se guarda el PDF de lo que se carga: el de una vieja ya está en su carpeta.
-    if (pdf && leida.cuotas.some((c) => c.vto1 >= fechaInicial)) {
-      origen.link = guardarPdf(pdf, leida.medidorDe, nombreDelPdf(leida)).getUrl()
+    if (r.pdf && leida.cuotas.some((c) => c.vto1 >= fechaInicial)) {
+      origen.link = archivar(r.pdf, leida, mesa).getUrl()
     }
-    const hecho = incorporar(mesa, leida, origen)
-    mesa.poner(hecho.guardar)
-    suma.nuevas += hecho.nuevas
-    return 'cargado'
   } catch (error) {
     // No se etiqueta: se vuelve a probar en la próxima pasada.
     const motivo = error instanceof Error ? error.message : String(error)
@@ -192,7 +200,22 @@ function cargarMail(
     suma.sinLeer++
     return 'pendiente'
   }
+  return poner(mesa, leida, origen, suma)
 }
+
+function poner(mesa: Mesa, leida: Leida, origen: Origen, suma: Suma): 'cargado' | 'aparte' {
+  const hecho = incorporar(mesa, leida, origen)
+  mesa.poner(hecho.guardar)
+  suma.nuevas += hecho.nuevas
+  return hecho.distintas ? 'aparte' : 'cargado'
+}
+
+const archivar = (pdf: Blob, leida: Leida, { boletas }: Mesa) =>
+  guardarPdf(pdf, leida.medidorDe, nombreDelPdf(leida), (link) =>
+    boletas.some(
+      (b) => b.link === link && leida.cuotas.some((c) => esMismoMonto(b.monto1, c.monto1)),
+    ),
+  )
 
 function leerDelMail(
   quien: DeQuien,
@@ -227,10 +250,10 @@ function cargarEpe(
   origen: Origen,
   mesa: Mesa,
   suma: Suma,
-): 'cargado' | 'ajeno' | 'pendiente' {
+): 'cargado' | 'aparte' | 'pendiente' {
   const medidorDe = mesa.cuentas.epe[cliente] ?? ''
   // La luz del kiosco la paga su inquilino.
-  if (delKiosco(medidorDe)) return 'ajeno'
+  if (delKiosco(medidorDe)) return 'aparte'
   origen.link = linkDeFactura('EPE', mail.html).replace(/^http:/i, 'https:') || origen.link
   const { boletas, contratos, config } = mesa
   const suyas = boletas.filter(
@@ -267,10 +290,7 @@ function cargarEpe(
     return 'pendiente'
   }
   const leida: Leida = { proveedor: 'EPE', servicio: 'Luz', medidorDe, cuotas: armadas }
-  const hecho = incorporar(mesa, leida, origen)
-  mesa.poner(hecho.guardar)
-  suma.nuevas += hecho.nuevas
-  return 'cargado'
+  return poner(mesa, leida, origen, suma)
 }
 
 /** Un PDF que se subió desde la app. Devuelve qué se hizo, para mostrarlo. */
@@ -283,7 +303,7 @@ export function cargarPdf(pdf: Blob, mesa: Mesa): string {
   }
   const leida = leerPdf(proveedor, texto, mesa.cuentas)
   if (typeof leida === 'string') return `No se guardó: ${leida}.`
-  const archivo = guardarPdf(pdf, leida.medidorDe, nombreDelPdf(leida))
+  const archivo = archivar(pdf, leida, mesa)
   if (delKiosco(leida.medidorDe)) {
     return `${contar(leida)}: se guardó el PDF. La paga el kiosco, así que no se carga.`
   }
@@ -313,6 +333,8 @@ export function cargarPdf(pdf: Blob, mesa: Mesa): string {
 export function contarPdf(h: Incorporada): string {
   if (h.nuevas) return 'quedó por revisar.'
   if (h.completadas) return 'ya estaba cargada, y ahora tiene su PDF.'
+  if (h.distintas)
+    return 'hay otra por revisar del mismo vencimiento, con otro monto. Compará las dos.'
   if (h.yaEstaban) return 'ya estaba cargada.'
   return 'es de antes de Renty y ya está pagada. Se guardó solo el PDF.'
 }
