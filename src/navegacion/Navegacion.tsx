@@ -2,6 +2,7 @@ import {
   IconAdjustmentsHorizontal,
   IconCalendarCheck,
   IconChartBar,
+  IconCheck,
   IconDots,
   IconFileText,
   IconHome,
@@ -13,9 +14,9 @@ import {
   IconTrendingUp,
 } from '@tabler/icons-react'
 import { NavLink, useLocation } from 'react-router'
+import { useRecienCargado } from '../comun/cargado.ts'
 import { useAtajosActivos } from './atajos.ts'
 import styles from './Navegacion.module.css'
-import { useAchicar } from './useAchicar.ts'
 import { subir } from './useDesplazar.ts'
 import { desdeAca } from './Volver.tsx'
 
@@ -27,17 +28,17 @@ const PRINCIPALES = [
 /** En la computadora van en el menú. En el teléfono, dentro de Más. */
 export const DE_MAS = [
   [
-    { a: '/cuentas', nombre: 'Estado de cuenta', Icono: IconMessageCircle },
-    { a: '/contratos', nombre: 'Contratos', Icono: IconKey },
+    { a: '/cuentas', nombre: 'Estado de cuenta', Icono: IconMessageCircle, matiz: 195 },
+    { a: '/contratos', nombre: 'Contratos', Icono: IconKey, matiz: 155 },
   ],
   [
-    { a: '/cierre', nombre: 'Cerrar mes', Icono: IconCalendarCheck },
-    { a: '/resumen', nombre: 'Resumen', Icono: IconChartBar },
-    { a: '/inflacion', nombre: 'Alquileres e inflación', Icono: IconTrendingUp },
+    { a: '/cierre', nombre: 'Cerrar mes', Icono: IconCalendarCheck, matiz: 255 },
+    { a: '/resumen', nombre: 'Resumen', Icono: IconChartBar, matiz: 85 },
+    { a: '/inflacion', nombre: 'Alquileres e inflación', Icono: IconTrendingUp, matiz: 25 },
   ],
   [
-    { a: '/ajustes', nombre: 'Ajustes de caja', Icono: IconScale },
-    { a: '/configuracion', nombre: 'Configuración', Icono: IconAdjustmentsHorizontal },
+    { a: '/ajustes', nombre: 'Ajustes de caja', Icono: IconScale, matiz: 300 },
+    { a: '/configuracion', nombre: 'Configuración', Icono: IconAdjustmentsHorizontal, matiz: 230 },
   ],
 ]
 const SOLO_EN_MAS = DE_MAS.flat().map(({ a }) => a)
@@ -45,12 +46,12 @@ const SOLO_EN_MAS = DE_MAS.flat().map(({ a }) => a)
 /** Barra inferior en el teléfono y menú lateral en la computadora. */
 export function Navegacion() {
   const { pathname, state } = useLocation()
-  const chica = useAchicar()
   const conLetras = useAtajosActivos()
+  const recien = useRecienCargado()
   const enMas = SOLO_EN_MAS.some((a) => pathname.startsWith(a))
 
   return (
-    <nav className={styles.nav} aria-label="Principal" data-chica={chica || undefined}>
+    <nav className={styles.nav} aria-label="Principal">
       <span className={styles.marca}>Renty</span>
       <NavLink
         to="/cargar"
@@ -58,7 +59,11 @@ export function Navegacion() {
         className={`${styles.mas} pressable`}
         aria-keyshortcuts={conLetras ? 'N' : undefined}
       >
-        <IconPlus aria-hidden="true" />
+        {recien ? (
+          <IconCheck aria-hidden="true" className={styles.tilde} />
+        ) : (
+          <IconPlus aria-hidden="true" />
+        )}
         <span className={styles.nombreMas}>Gasto nuevo</span>
       </NavLink>
       <div className={styles.secciones}>

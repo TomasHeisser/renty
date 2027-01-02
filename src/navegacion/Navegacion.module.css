@@ -19,6 +19,7 @@
   /* Movimientos es el nombre más largo: con partes iguales, su marca quedaría apretada. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
+  position: relative;
   min-width: 0;
   padding: 0 var(--space-1);
   background: var(--color-glass);
@@ -44,9 +45,6 @@
 
 .enlace[aria-current="page"],
 .enlace[data-actual] {
-  --pressed: var(--color-accent-soft);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
   font-weight: 600;
 }
 
@@ -65,10 +63,29 @@
   height: var(--size-bar);
   box-shadow: var(--shadow-floating);
   border-radius: 50%;
-  background: var(--color-accent-fill);
-  color: var(--color-on-accent);
-  --pressed: var(--color-accent-fill-pressed);
+  background: var(--color-create);
+  color: var(--color-on-create);
+  --pressed: var(--color-create-pressed);
   text-decoration: none;
+}
+
+.tilde {
+  transition:
+    opacity var(--duration-short) ease,
+    transform var(--duration-move) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilde {
+    @starting-style {
+      transform: none;
+    }
+  }
 }
 
 .nombreMas {
@@ -90,48 +107,53 @@
     display: none;
   }
 
+  .enlace {
+    position: relative;
+    --pressed: transparent;
+  }
+
   /*
-   * Al bajar se achica y quedan los dibujos. Vuelve al subir, y también al recorrerla con un teclado.
-   * Quien prefiere menos movimiento la ve siempre completa.
+   * El fondo que marca la elegida se desliza hasta ella. Las secciones miden 1, 1,25, 1 y 1 partes:
+   * `--antes` es cuántas hay a su izquierda y `--partes`, cuántas ocupa.
    */
-  @media (prefers-reduced-motion: no-preference) {
-    .nav {
-      transform-origin: 50% 100%;
-      transition: transform var(--duration-move) var(--ease-move);
-    }
+  .secciones::before {
+    --parte: calc((100% - 2 * var(--space-1)) / 4.25);
+    position: absolute;
+    inset: var(--space-1) auto var(--space-1) calc(var(--space-1) + var(--antes) * var(--parte));
+    width: calc(var(--partes) * var(--parte));
+    background: var(--color-accent-soft);
+    border-radius: 999px;
+    content: "";
+    transition:
+      left var(--duration-move) var(--ease-move),
+      width var(--duration-move) var(--ease-move);
+  }
 
-    .enlace svg {
-      transition: transform var(--duration-move) var(--ease-move);
-    }
+  .secciones {
+    --antes: 0;
+    --partes: 1;
+  }
 
-    .nombre {
-      transition: opacity var(--duration-short) ease;
-    }
+  .secciones:has(> :nth-child(2):is([aria-current="page"], [data-actual])) {
+    --antes: 1;
+    --partes: 1.25;
+  }
 
-    .nav[data-chica]:not(:has(:focus-visible)) {
-      transform: scale(0.8);
+  .secciones:has(> :nth-child(3):is([aria-current="page"], [data-actual])) {
+    --antes: 2.25;
+  }
 
-      & .nombre {
-        opacity: 0;
-      }
+  .secciones:has(> :nth-child(4):is([aria-current="page"], [data-actual])) {
+    --antes: 3.25;
+  }
 
-      /* Baja la mitad de lo que ocupa el nombre, así queda al centro. */
-      & .enlace svg {
-        transform: translateY(0.75em) scale(1.12);
-      }
+  .secciones:not(:has(> :is([aria-current="page"], [data-actual])))::before {
+    opacity: 0;
+  }
 
-      /* Lo que se toca llega hasta el borde de la barra: achicado sigue midiendo 44 px. */
-      & .enlace,
-      & .mas {
-        position: relative;
-      }
-
-      & .enlace::before,
-      & .mas::before {
-        position: absolute;
-        inset: calc(-1 * var(--space-1));
-        content: "";
-      }
+  @media (prefers-reduced-motion: reduce) {
+    .secciones::before {
+      transition: none;
     }
   }
 
@@ -154,7 +176,6 @@
     margin: 0;
     padding: var(--space-6) var(--space-3);
     overflow-y: auto;
-    background: var(--color-sidebar);
   }
 
   .secciones {
@@ -183,7 +204,7 @@
   .marca {
     padding: 0 var(--space-3) var(--space-4);
     font-size: var(--text-section);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 
@@ -194,15 +215,20 @@
     justify-content: flex-start;
     align-items: center;
     gap: 0.625rem;
-    min-height: 2.25rem;
+    min-height: 2.5rem;
     padding: 0 var(--space-3);
-    border-radius: var(--space-2);
-    font-size: 0.875rem;
+    border-radius: var(--radius-control);
+    font-size: var(--text-md);
     font-weight: var(--weight-medium);
   }
 
   .enlace {
-    --pressed: var(--color-neutral);
+    --pressed: var(--color-accent-soft);
+  }
+
+  .enlace[aria-current="page"] {
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-edge);
   }
 
   .enlace svg,
@@ -216,6 +242,7 @@
     order: 0;
     width: auto;
     height: auto;
+    min-height: 3rem;
     margin-bottom: var(--space-4);
     box-shadow: none;
   }

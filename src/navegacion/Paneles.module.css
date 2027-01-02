@@ -16,7 +16,6 @@
   height: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-left: 1px solid var(--color-border);
   /* Se mueve solo al abrirlo: al pasar de una fila a otra, el cambio es inmediato. */
   transition:
     transform var(--duration-move) var(--ease-move),
@@ -60,17 +59,48 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--color-bg);
-  border-radius: 1.125rem 1.125rem 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  /* Adentro el fondo es parejo también de noche. */
+  --color-bg-mid: var(--color-bg);
+  --color-bg-end: var(--color-bg);
   box-shadow: var(--shadow-floating);
   outline: 0;
-  transition: transform 340ms var(--ease-move);
+  transition: transform var(--duration-move) var(--ease-move);
 
   @starting-style {
     transform: translateY(100%);
   }
 }
 
+/* Al cerrarla baja por donde subió, más rápido, y ya se puede tocar lo de atrás. */
+.velo[data-sale] {
+  animation: irse 200ms ease forwards;
+  transition: none;
+  pointer-events: none;
+
+  & .hoja {
+    animation: bajar 200ms var(--ease-move) forwards;
+    transition: none;
+  }
+}
+
+@keyframes irse {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes bajar {
+  to {
+    transform: translateY(100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .velo[data-sale] .hoja {
+    animation: none;
+  }
+
   .hoja,
   .detalle {
     transition: opacity 160ms ease;

@@ -1,6 +1,6 @@
 /*
  * El libro de cuentas: grupos de renglones donde todos los montos terminan en el mismo borde. En el
- * teléfono cada grupo es una hoja blanca sobre el fondo; en la computadora, líneas sobre la página.
+ * grupo es una tarjeta casi blanca apoyada sobre el fondo.
  */
 .pagina {
   display: grid;
@@ -33,17 +33,17 @@
 @container (width >= 56rem) {
   .columnas[data-lado] {
     grid-template-columns: minmax(0, 1fr) 19.5rem;
-    gap: var(--space-8) 4rem;
+    gap: var(--space-8);
   }
 
   .columnas:not([data-lado]) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
     align-items: start;
-    gap: var(--space-8) 4rem;
+    gap: var(--space-8);
   }
 
   .columnas .columna {
-    gap: 2.5rem;
+    gap: var(--space-6);
   }
 }
 
@@ -86,7 +86,10 @@
   padding: 0;
   background: var(--color-surface);
   border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--color-edge);
   list-style: none;
+  /* Adentro, lo hundido se distingue de la tarjeta. */
+  --color-track: var(--color-neutral);
 }
 
 .nota {
@@ -142,6 +145,15 @@ summary.renglon {
   position: relative;
 }
 
+.conIcono {
+  min-height: 3.75rem;
+}
+
+/* El dibujo ya separa un renglón del otro. */
+.hoja > .conIcono::before {
+  content: none;
+}
+
 .que {
   display: grid;
   gap: 1px;
@@ -166,6 +178,7 @@ summary.renglon {
   flex-shrink: 0;
   max-width: 100%;
   margin-left: auto;
+  font-size: var(--text-amount);
   font-weight: 600;
   text-align: right;
   white-space: nowrap;
@@ -233,7 +246,7 @@ summary.renglon {
 
 .principal .cuanto {
   font-size: var(--text-balance);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.022em;
 }
@@ -247,7 +260,12 @@ summary.renglon {
 }
 
 .verde {
-  color: var(--color-accent);
+  color: var(--color-positive);
+}
+
+/* Algo que se hace tocando el renglón. */
+.accion {
+  font-weight: 600;
 }
 
 .apagado .titulo,
@@ -309,11 +327,10 @@ summary.renglon {
 /* Un aviso con algo para hacer. */
 .aviso {
   min-height: var(--size-touch);
-  background: var(--color-accent-soft);
-  border-radius: var(--radius-card);
-  color: var(--color-accent);
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--color-edge);
   font-weight: 600;
-  --pressed: var(--color-accent-soft);
 }
 
 .aviso .titulo {
@@ -391,7 +408,6 @@ summary.renglon {
 
 .tabla th {
   padding: var(--space-2);
-  border-bottom: 1px solid var(--color-rule);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -404,11 +420,11 @@ summary.renglon {
 }
 
 .tabla :is(th, td):first-child {
-  padding-left: 0;
+  padding-left: var(--space-5);
 }
 
 .tabla :is(th, td):last-child {
-  padding-right: 0;
+  padding-right: var(--space-5);
 }
 
 .tabla .numero {
@@ -425,58 +441,21 @@ summary.renglon {
 }
 
 @media (width >= 64rem) and (height >= 30rem) {
-  .hoja {
-    background: none;
-    border-radius: 0;
-  }
-
-  .cabeza {
-    padding: 0 0 var(--space-2);
-    border-bottom: 1px solid var(--color-rule);
-  }
-
   .renglon {
     min-height: 2.75rem;
-    padding-inline: 0;
   }
 
   .aviso {
     min-height: 2.5rem;
-    padding-inline: var(--pad-row);
-  }
-
-  .hoja > * + *::before,
-  .hoja > .suma::before,
-  .hoja > :has(> .suma)::before {
-    inset-inline: 0;
-  }
-
-  .nota {
-    padding-inline: 0;
-  }
-
-  .principal {
-    padding-top: 0;
   }
 
   .menor {
     min-height: 2rem;
   }
 
-  /* El fondo de lo que se toca se desvanece en los costados: los montos siguen en el mismo borde. */
-  :is(a, button, label, summary).renglon:hover:not(.aviso) {
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--color-pressed) 5%,
-      var(--color-pressed) 95%,
-      transparent
-    );
-  }
-
   :where(.botones) > :where(:not([hidden])) {
     flex: none;
     min-width: 7rem;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
   }
 }

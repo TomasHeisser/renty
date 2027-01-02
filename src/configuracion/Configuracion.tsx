@@ -128,7 +128,7 @@ export function Configuracion({ email }: { email: string }) {
           )}
           <Renglon
             titulo={
-              <span className={libro.verde}>
+              <span className={libro.accion}>
                 {respaldando ? 'Respaldando…' : 'Respaldar ahora'}
               </span>
             }
@@ -136,7 +136,7 @@ export function Configuracion({ email }: { email: string }) {
             deshabilitado={respaldando}
           />
           <Renglon
-            titulo={<span className={libro.verde}>Descargar Excel</span>}
+            titulo={<span className={libro.accion}>Descargar Excel</span>}
             sub="Todos los datos, con una hoja por lista"
             alTocar={descargar}
           />

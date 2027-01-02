@@ -1,9 +1,10 @@
 import { IconCloudOff } from '@tabler/icons-react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useSinEnviar } from '../comun/sincronia.ts'
 import styles from './Pagina.module.css'
 import { usePanel } from './panel.ts'
+import { ladoDesde } from './rutas.ts'
 import { useDesplazar } from './useDesplazar.ts'
 import { Volver } from './Volver.tsx'
 
@@ -53,6 +54,9 @@ export function Pagina(props: Props) {
   const { titulo, volver, cabeza, esTarea = false, sub, acciones, children } = props
   const { lugar } = usePanel()
   const aparte = lugar === 'detalle' || lugar === 'hoja'
+  // Se decide al entrar: lo que pase después no la vuelve a mover.
+  const { pathname } = useLocation()
+  const [lado] = useState(() => (aparte ? undefined : ladoDesde(ultimaRuta, pathname)))
   const h1 = useFocoEnTitulo(lugar === undefined)
   useDesplazar()
   const { state } = useLocation()
@@ -75,6 +79,8 @@ export function Pagina(props: Props) {
       className={styles.main}
       aria-label={aparte ? titulo : undefined}
       data-lugar={lugar}
+      data-entra={lado}
+      data-crece={(pathname === '/cargar' && !aparte) || undefined}
       data-tarea={(esTarea && !aparte) || undefined}
     >
       <header className={styles.cabeza}>

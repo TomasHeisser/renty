@@ -37,6 +37,7 @@ export function Grupo({ titulo, total, tono, nota, children }: GrupoProps) {
 }
 
 type RenglonProps = {
+  icono?: ReactNode
   titulo: ReactNode
   sub?: ReactNode
   /** De qué color va lo de abajo. */
@@ -62,12 +63,14 @@ export function Renglon(props: RenglonProps) {
   const { titulo, sub, cuanto, estado, tono, forma, a, alTocar, flecha, estadoDeRuta } = props
   const clase = unir(
     styles.renglon,
+    props.icono !== undefined && styles.conIcono,
     forma && styles[forma],
     props.apagado && styles.apagado,
     props.tachado && styles.tachado,
   )
   const adentro = (
     <>
+      {props.icono}
       <span className={styles.que}>
         <span className={styles.titulo}>{titulo}</span>
         {sub && (

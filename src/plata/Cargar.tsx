@@ -1,17 +1,18 @@
 import { type FormEvent, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 import { useDatos, useGuardar } from '../almacen/contexto.tsx'
-import {
-  campos,
-  FilaElegir,
-  FilaFecha,
-  FilaOpciones,
-  FilaTexto,
-  irAlPrimerProblema,
-  MontoPrincipal,
-  Pie,
-} from '../comun/campos.tsx'
+import { campos, irAlPrimerProblema, MontoPrincipal, Pie } from '../comun/campos.tsx'
+import { marcarCargado } from '../comun/cargado.ts'
 import { useHoy } from '../comun/dia.ts'
+import {
+  Frase,
+  HuecoElegir,
+  HuecoFecha,
+  HuecoTexto,
+  ProblemaDe,
+  Texto,
+  useHuecos,
+} from '../comun/Frase.tsx'
 import { Grupo } from '../comun/libro.tsx'
 import { useBorrador } from '../comun/useBorrador.ts'
 import { cargar } from '../dominio/cobros.ts'
@@ -123,10 +124,12 @@ function Formulario({ esIngreso, categoria }: { esIngreso: boolean; categoria: s
     )
     if (!plan) return
     enviado.current = v
+    marcarCargado()
     terminar()
     volver()
   }
 
+  const huecos = useHuecos('concepto', 'categoria', 'unidad', 'fecha', 'cuenta')
   return (
     <Pagina titulo={esIngreso ? 'Ingreso nuevo' : 'Gasto nuevo'} volver="/" esTarea>
       <form className={campos.form} onSubmit={enviar} noValidate>
@@ -166,46 +169,65 @@ function Formulario({ esIngreso, categoria }: { esIngreso: boolean; categoria: s
           </div>
         )}
         <Grupo>
-          <FilaTexto
-            nombre="Qué fue"
-            valor={v.concepto}
-            alCambiar={(concepto) => poner({ concepto })}
-            placeholder={esIngreso ? 'Una venta' : 'Pintura'}
-            autoCapitalize="sentences"
-            problema={reviso ? problemas.concepto : ''}
-          />
-          <FilaElegir
-            nombre="Categoría"
-            valor={laCategoria}
-            alCambiar={(nueva) => poner({ categoria: nueva })}
-            opciones={[
-              ...(laCategoria ? [] : [['', 'Elegir'] as const]),
-              ...todas.map((c) => [c, c] as const),
-            ]}
-            problema={reviso ? problemas.categoria : ''}
-          />
-          <FilaElegir
-            nombre="Unidad"
-            valor={laUnidad}
-            alCambiar={(unidad) => poner({ unidad })}
-            opciones={[
-              ...(laUnidad ? [] : [['', 'Según la categoría'] as const]),
-              ...datos.config.unidades.map((u) => [u.nombre, u.nombre] as const),
-            ]}
-          />
-          <FilaFecha
-            nombre="Fecha"
-            valor={laFecha}
-            alCambiar={(fecha) => poner({ fecha })}
-            problema={reviso ? problemas.fecha : ''}
-            ayuda={avisoFecha}
-          />
-          <FilaOpciones
-            nombre={esIngreso ? 'Entró por' : 'Pagado con'}
-            opciones={CUENTAS}
-            valor={v.cuenta}
-            alCambiar={(cuenta) => poner({ cuenta })}
-          />
+          <Frase ayuda={avisoFecha}>
+            <Texto>
+              Fue{' '}
+              <HuecoTexto
+                id={huecos.concepto}
+                nombre="Qué fue"
+                valor={v.concepto}
+                alCambiar={(concepto) => poner({ concepto })}
+                placeholder={esIngreso ? 'Una venta' : 'Pintura'}
+                autoCapitalize="sentences"
+                problema={reviso ? problemas.concepto : ''}
+              />
+              , de{' '}
+              <HuecoElegir
+                id={huecos.categoria}
+                nombre="Categoría"
+                valor={laCategoria}
+                alCambiar={(nueva) => poner({ categoria: nueva })}
+                opciones={[
+                  ...(laCategoria ? [] : [['', 'elegir categoría'] as const]),
+                  ...todas.map((c) => [c, c] as const),
+                ]}
+                problema={reviso ? problemas.categoria : ''}
+              />
+              , para{' '}
+              <HuecoElegir
+                id={huecos.unidad}
+                nombre="Unidad"
+                valor={laUnidad}
+                alCambiar={(unidad) => poner({ unidad })}
+                opciones={[
+                  ...(laUnidad ? [] : [['', 'la unidad según la categoría'] as const]),
+                  ...datos.config.unidades.map((u) => [u.nombre, u.nombre] as const),
+                ]}
+              />
+              , el{' '}
+              <HuecoFecha
+                id={huecos.fecha}
+                nombre="Fecha"
+                valor={laFecha}
+                alCambiar={(fecha) => poner({ fecha })}
+                problema={reviso ? problemas.fecha : ''}
+              />
+              {esIngreso ? ', y entró por ' : ', pagado con '}
+              <HuecoElegir
+                id={huecos.cuenta}
+                nombre={esIngreso ? 'Entró por' : 'Pagado con'}
+                valor={v.cuenta}
+                alCambiar={(cuenta) => poner({ cuenta: cuenta as typeof v.cuenta })}
+                opciones={CUENTAS.map(([cuenta]) => [cuenta, cuenta.toLowerCase()] as const)}
+              />
+              .
+            </Texto>
+            <ProblemaDe id={huecos.concepto}>{reviso && problemas.concepto}</ProblemaDe>
+            <ProblemaDe id={huecos.categoria}>{reviso && problemas.categoria}</ProblemaDe>
+            <ProblemaDe id={huecos.unidad} />
+            <ProblemaDe id={huecos.fecha}>{reviso && problemas.fecha}</ProblemaDe>
+            <ProblemaDe id={huecos.cuenta} />
+          </Frase>
         </Grupo>
         <Lugar fecha={laFecha} enCerrado={enCerrado} alCambiar={setEnCerrado} />
         <Pie texto={esIngreso ? 'Guardar ingreso' : 'Guardar gasto'} />

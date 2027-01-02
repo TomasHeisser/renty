@@ -41,11 +41,13 @@ function sobre(vidrio: string, detras: string): string {
 
 const PARES: [texto: string, fondos: string[]][] = [
   ['text', ['bg', 'surface', 'pressed', 'neutral', 'neutral-pressed', 'track', 'chosen']],
-  ['text-muted', ['bg', 'surface', 'pressed', 'track', 'sidebar']],
-  ['accent', ['bg', 'surface', 'pressed', 'accent-soft', 'neutral']],
-  ['danger', ['bg', 'surface', 'pressed', 'danger-soft']],
+  ['text-muted', ['bg', 'bg-mid', 'bg-end', 'surface', 'pressed', 'neutral', 'track']],
+  ['accent', ['bg', 'bg-end', 'surface', 'pressed', 'accent-soft', 'neutral']],
+  ['positive', ['bg', 'surface', 'pressed']],
+  ['danger', ['bg', 'bg-end', 'surface', 'pressed', 'neutral', 'danger-soft']],
   ['warning', ['bg', 'surface', 'pressed', 'warning-soft']],
   ['on-accent', ['accent-fill', 'accent-fill-pressed']],
+  ['on-create', ['create', 'create-pressed']],
 ]
 
 describe.each<Modo>(['claro', 'oscuro'])('contraste en modo %s', (modo) => {

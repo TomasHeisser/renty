@@ -139,7 +139,7 @@
 
 .diferencia strong {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
@@ -213,10 +213,10 @@
     position: static;
     max-height: calc(100dvh - 2.5rem);
     padding: var(--space-4) var(--space-5) 0;
-    background: light-dark(#fff, #131d18);
-    border-radius: 1rem;
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
     box-shadow:
-      0 0 0 1px var(--color-border),
+      0 0 0 1px var(--color-edge),
       var(--shadow-floating);
     /* Sale del rincón donde queda al minimizarlo. */
     transform-origin: 100% 100%;

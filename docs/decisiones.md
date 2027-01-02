@@ -2,6 +2,12 @@
 
 De la más nueva a la más vieja.
 
+## 02/01/2027 — Nuevo aspecto
+- Fondo de un color parejo, tarjetas casi blancas y el saldo sin tarjeta, como dato principal. El durazno es solo del botón de cargar; el verde, de lo que entró; el rojo, de lo que se debe o venció.
+- La barra del teléfono conserva los nombres, las deudas van en lista y la letra es la del sistema: se entiende sin adivinar, no esconde a nadie y abre al instante.
+- Un gasto se carga como una frase. Cobrar sigue en renglones, porque puede entrar banco y efectivo a la vez.
+- Una boleta sin avisos se acepta desde la lista, que muestra cómo se reparte. Si hay algo para leer, hay que abrirla.
+
 ## 02/01/2027 — Cobros de menos, y entradas y salidas cargadas tarde
 - Al bajar un cobro, la app propone dejar pendiente lo que falta. Si fue una rebaja, se destilda.
 - Una entrada o una salida cargada tarde corrige los servicios ya aceptados de esa persona, también el gas. La diferencia la pone la casa: a los demás inquilinos no se les cambia un monto por algo que se cargó tarde.
