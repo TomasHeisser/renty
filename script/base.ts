@@ -143,13 +143,10 @@ export function guardar(escrituras: Escritura[]): string[] {
 const sinId = (dato: object) =>
   Object.fromEntries(Object.entries(dato).filter(([clave]) => clave !== 'id'))
 
-/** Lo que la app muestra de las últimas pasadas del script. */
+/** Lo que la app muestra de las últimas pasadas del script. Solo cambia lo que se pasa. */
 export function contarEstado(parte: 'mail' | 'respaldo', dato: object) {
-  llamar(
-    `/servicio/estado?updateMask.fieldPaths=${parte}`,
-    { fields: aCampos({ [parte]: dato }) },
-    'patch',
-  )
+  const campos = Object.keys(dato).map((campo) => `updateMask.fieldPaths=${parte}.${campo}`)
+  llamar(`/servicio/estado?${campos.join('&')}`, { fields: aCampos({ [parte]: dato }) }, 'patch')
 }
 
 const LISTAS: NombreLista[] = [

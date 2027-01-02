@@ -1,5 +1,5 @@
 import { aSimple, aValor } from '../script/base.ts'
-import type { Archivo, Blob, Carpeta } from '../script/google.ts'
+import type { Archivo, Blob, Carpeta, Celda, Hoja, Planilla } from '../script/google.ts'
 import { vacio } from '../src/almacen/ejemplo.ts'
 
 /*
@@ -7,7 +7,7 @@ import { vacio } from '../src/almacen/ejemplo.ts'
  * Solo imitan lo que el script usa.
  */
 
-type Campos = Record<string, never>
+type Campos = Record<string, unknown>
 type Documento = { campos: Campos; hora: number }
 type Escrito = {
   update?: { name: string; fields: Campos }
@@ -15,7 +15,8 @@ type Escrito = {
   currentDocument?: { exists?: boolean; updateTime?: string }
 }
 export type MailFalso = { id: string; de: string; asunto: string; html: string }
-export type ArchivoFalso = Archivo & { nombre: string; contenido: string }
+export type ArchivoFalso = Archivo & { nombre: string; contenido: string; borrado: boolean }
+type Filas = Map<string, Celda[][]>
 type BlobFalso = Blob & { nombre: string; contenido: string }
 
 const respuesta = (codigo: number, texto: string) => ({
@@ -46,6 +47,8 @@ export function googleDeMentira() {
     textos: {} as Record<string, string>,
     /** Los links que hoy no andan. */
     caidos: new Set<string>(),
+    /** Por qué Google no deja abrir ninguna planilla. */
+    sinPlanillas: '',
     propiedades,
     poner: (ruta: string, dato: object) => {
       reloj += 1
@@ -54,7 +57,7 @@ export function googleDeMentira() {
     },
     sacar: (ruta: string) => {
       const documento = base.get(ruta)
-      return documento && (aSimple({ mapValue: { fields: documento.campos } }) as Campos)
+      return documento && (aSimple({ mapValue: { fields: documento.campos } } as never) as Campos)
     },
     lista: <T>(nombre: string) =>
       [...base.keys()]
@@ -95,10 +98,18 @@ export function googleDeMentira() {
     }
     const cuerpo = JSON.parse(opciones.payload ?? '{}')
     if (ruta === ':commit') return guardar(cuerpo.writes)
+    if (ruta === ':runQuery') return respuesta(200, '[]')
     const nombre = ruta.slice(1).split('?')[0] ?? ''
     if (opciones.method === 'patch') {
-      reloj += 1
-      base.set(nombre, { campos: { ...base.get(nombre)?.campos, ...cuerpo.fields }, hora: reloj })
+      // Como en Firestore: solo cambian los campos nombrados, aunque estén adentro de otro.
+      const dato = structuredClone(g.sacar(nombre) ?? {}) as Record<string, Campos>
+      const nuevo = aSimple({ mapValue: { fields: cuerpo.fields } } as never) as typeof dato
+      for (const [, ruta] of url.matchAll(/fieldPaths=([^&]+)/g)) {
+        const [parte = '', campo] = (ruta ?? '').split('.')
+        if (campo) dato[parte] = { ...dato[parte], [campo]: nuevo[parte]?.[campo] }
+        else dato[parte] = nuevo[parte] ?? {}
+      }
+      g.poner(nombre, dato)
       return respuesta(200, '{}')
     }
     const documents = [...base]
@@ -114,18 +125,82 @@ export function googleDeMentira() {
     },
     createFile: (pdf) => {
       const { nombre, contenido } = pdf as BlobFalso
-      const id = `archivo${g.archivos.length + 1}`
-      const archivo: ArchivoFalso = {
-        nombre,
-        contenido,
-        getId: () => id,
-        getUrl: () => `https://drive.google.com/${id}`,
-        getBlob: () => blob(contenido, nombre),
-        moveTo() {},
-      }
-      g.archivos.push(archivo)
-      return archivo
+      return archivar(nombre, contenido)
     },
+  }
+
+  const planillas = new Map<string, Filas>()
+  function archivar(nombre: string, contenido: string): ArchivoFalso {
+    const id = `archivo${g.archivos.length + 1}`
+    const archivo: ArchivoFalso = {
+      nombre,
+      contenido,
+      borrado: false,
+      getId: () => id,
+      getUrl: () => `https://drive.google.com/${id}`,
+      getBlob: () => blob(contenido, nombre),
+      moveTo() {},
+      makeCopy(otro) {
+        const copia = archivar(otro, contenido)
+        planillas.set(copia.getId(), structuredClone(planillas.get(id) ?? new Map()))
+        return copia
+      },
+      setTrashed(borrado) {
+        archivo.borrado = borrado
+      },
+    }
+    g.archivos.push(archivo)
+    return archivo
+  }
+
+  function abrir(id: string): Planilla {
+    const filas = planillas.get(id)
+    if (!filas) throw new Error('No existe esa planilla.')
+    const hoja = (nombre: string): Hoja => ({
+      getName: () => nombre,
+      setName(otro) {
+        filas.set(otro, filas.get(nombre) ?? [])
+        filas.delete(nombre)
+        return hoja(otro)
+      },
+      clear: () => filas.set(nombre, []),
+      getMaxRows: () => 1_000_000,
+      getMaxColumns: () => 100,
+      getLastRow: () => filas.get(nombre)?.length ?? 0,
+      insertRowsAfter() {},
+      insertColumnsAfter() {},
+      getRange: () => {
+        const rango = {
+          getValues: () => filas.get(nombre) ?? [],
+          setValues(valores: Celda[][]) {
+            filas.set(nombre, structuredClone(valores))
+            return rango
+          },
+          setNumberFormat: () => rango,
+          setFontWeight: () => rango,
+          getFormulas: () => [],
+          getNotes: () => [],
+          getRichTextValues: () => [],
+        }
+        return rango
+      },
+      setFrozenRows() {},
+      hideSheet() {},
+    })
+    return {
+      getId: () => id,
+      getUrl: () => `https://drive.google.com/${id}`,
+      getSheetByName: (nombre) => (filas.has(nombre) ? hoja(nombre) : null),
+      getSheets: () => [...filas.keys()].map(hoja),
+      insertSheet(nombre) {
+        filas.set(nombre, [])
+        return hoja(nombre)
+      },
+      deleteSheet: (una) => {
+        filas.delete(una.getName())
+      },
+      setSpreadsheetLocale() {},
+    }
   }
 
   Object.assign(globalThis, {
@@ -145,7 +220,23 @@ export function googleDeMentira() {
         deleteProperty: (nombre: string) => propiedades.delete(nombre),
       }),
     },
-    DriveApp: { getFolderById: () => carpeta },
+    DriveApp: {
+      getFolderById: () => carpeta,
+      getFileById: (id: string) => g.archivos.find((a) => a.getId() === id),
+    },
+    SpreadsheetApp: {
+      create(nombre: string) {
+        if (g.sinPlanillas) throw new Error(g.sinPlanillas)
+        const id = archivar(nombre, '').getId()
+        planillas.set(id, new Map([['Hoja 1', []]]))
+        return abrir(id)
+      },
+      openById(id: string) {
+        if (g.sinPlanillas) throw new Error(g.sinPlanillas)
+        return abrir(id)
+      },
+      flush() {},
+    },
     Drive: {
       Files: {
         create: (_: object, pdf: Blob) => {

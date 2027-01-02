@@ -106,10 +106,17 @@ export function Configuracion({ email }: { email: string }) {
                 : 'Se revisa solo cada hora'
             }
           />
-          {servicio.respaldo ? (
+          {servicio.respaldo?.error && (
+            <Renglon
+              titulo="No se pudo hacer el último respaldo"
+              sub={servicio.respaldo.error}
+              tonoSub="rojo"
+            />
+          )}
+          {servicio.respaldo?.cuando ? (
             <Renglon
               titulo="Respaldo en Drive"
-              sub={`Actualizado ${haceCuanto(servicio.respaldo.cuando)}`}
+              sub={`Actualizado ${haceCuanto(servicio.respaldo.cuando)}. Hay una copia por día`}
               cuanto={
                 <a href={servicio.respaldo.link} target="_blank" rel="noreferrer">
                   Abrir

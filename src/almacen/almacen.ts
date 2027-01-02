@@ -31,7 +31,8 @@ export type Pedido = {
 /** Lo que cuenta el script de sus últimas pasadas. */
 export type Servicio = {
   mail?: { cuando: number; texto: string }
-  respaldo?: { cuando: number; link: string }
+  /** `error`: por qué falló el último intento. El anterior sigue estando. */
+  respaldo?: { cuando?: number; link?: string; error?: string }
 }
 
 export type BorradorSaldos = { banco: string; efectivo: string }

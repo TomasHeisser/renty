@@ -19,4 +19,4 @@ De la más nueva a la más vieja.
 
 ## 27/12/2026 — Un script de Google por detrás
 - Gmail y Drive se leen desde la cuenta de quien la usa, sin un servidor propio ni claves guardadas. La app le deja pedidos en Firestore.
-- El respaldo es siempre la misma planilla, con una hoja por lista y otra oculta para restaurar.
+- El respaldo es una planilla que se actualiza todos los días, con una hoja por lista y otra oculta para restaurar. Además queda una copia por día con su fecha: las de los últimos 30 días y la primera de cada mes.

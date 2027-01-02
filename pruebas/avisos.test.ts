@@ -12,5 +12,10 @@ describe('lo que trabaja por detrás', () => {
     expect(ids(23, 71)).toEqual([])
     expect(ids(25, 73)).toEqual(['sin-mail', 'sin-respaldo'])
     expect(avisosDelServicio({}, 0)).toEqual([])
+    // Una falla se avisa enseguida, aunque el anterior sea de hoy o no haya ninguno.
+    for (const cuando of [0, undefined]) {
+      const respaldo = { error: 'sin permiso', ...(cuando !== undefined && { cuando }) }
+      expect(avisosDelServicio({ respaldo }, 0).map((a) => a.id)).toEqual(['sin-respaldo'])
+    }
   })
 })

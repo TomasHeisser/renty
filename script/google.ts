@@ -57,6 +57,8 @@ export type Archivo = {
   getUrl(): string
   getBlob(): Blob
   moveTo(carpeta: Carpeta): void
+  makeCopy(nombre: string, carpeta: Carpeta): Archivo
+  setTrashed(borrado: boolean): void
 }
 export type Carpeta = {
   getFilesByName(nombre: string): { hasNext(): boolean; next(): Archivo }

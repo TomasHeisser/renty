@@ -54,32 +54,54 @@ function hojaNueva(nombre: string): Hoja {
   return hoja
 }
 
-const hojas: Hoja[] = []
-const planilla: Planilla = {
-  getId: () => 'respaldo',
-  getUrl: () => 'https://example.com/respaldo',
-  getSheetByName: (nombre) => hojas.find((h) => h.getName() === nombre) ?? null,
-  getSheets: () => [...hojas],
-  insertSheet: (nombre) => {
-    const hoja = hojaNueva(nombre)
-    hojas.push(hoja)
-    return hoja
-  },
-  deleteSheet: (hoja) => {
-    hojas.splice(hojas.indexOf(hoja), 1)
-  },
-  setSpreadsheetLocale: () => {},
+const planillas: Planilla[] = []
+function planillaNueva(): Planilla {
+  const hojas: Hoja[] = []
+  const id = `planilla${planillas.length + 1}`
+  const planilla: Planilla = {
+    getId: () => id,
+    getUrl: () => `https://example.com/${id}`,
+    getSheetByName: (nombre) => hojas.find((h) => h.getName() === nombre) ?? null,
+    getSheets: () => [...hojas],
+    insertSheet: (nombre) => {
+      const hoja = hojaNueva(nombre)
+      hojas.push(hoja)
+      return hoja
+    },
+    deleteSheet: (hoja) => {
+      hojas.splice(hojas.indexOf(hoja), 1)
+    },
+    setSpreadsheetLocale: () => {},
+  }
+  planillas.push(planilla)
+  return planilla
 }
+const copias: string[] = []
 const propiedades = new Map<string, string>()
 let ids = 0
 
 Object.assign(globalThis, {
-  SpreadsheetApp: { create: () => planilla, openById: () => planilla, flush: () => {} },
-  DriveApp: { getFileById: () => ({ moveTo: () => {} }), getFolderById: () => ({}) },
+  SpreadsheetApp: {
+    create: planillaNueva,
+    openById: (id: string) => planillas.find((p) => p.getId() === id),
+    flush: () => {},
+  },
+  DriveApp: {
+    getFileById: () => ({
+      moveTo: () => {},
+      makeCopy: (nombre: string) => {
+        copias.push(nombre)
+        return { getId: () => nombre }
+      },
+    }),
+    getFolderById: () => ({}),
+  },
+  LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
   PropertiesService: {
     getScriptProperties: () => ({
       getProperty: (nombre: string) => propiedades.get(nombre) ?? null,
       setProperty: (nombre: string, valor: string) => propiedades.set(nombre, valor),
+      deleteProperty: (nombre: string) => propiedades.delete(nombre),
     }),
   },
   ScriptApp: { getOAuthToken: () => 'owner' },
@@ -120,7 +142,8 @@ it('se puede volver al último respaldo', () => {
   ])
   const antes = leerTodo()
   expect(antes.movimientos).toHaveLength(datos.movimientos.length)
-  expect(respaldar()).toBe('Respaldo al día.')
+  expect(respaldar('2026-12-27')).toBe('Respaldo al día.')
+  expect(copias).toEqual(['Renty · Respaldo 2026-12-27'])
 
   // Se rompe todo: se borran movimientos y contratos, cambian montos y aparece algo que no estaba.
   const quedan = antes.movimientos.slice(0, 3)
@@ -144,9 +167,9 @@ it('se puede volver al último respaldo', () => {
     { en: 'operaciones', id: 'vieja', dato: { cambios: [] } },
   ])
   // Con los datos rotos, el respaldo bueno no se reemplaza.
-  expect(() => respaldar()).toThrow(/muchos menos movimientos/)
+  expect(() => respaldar('2026-12-28')).toThrow(/muchos menos movimientos/)
 
-  expect(restaurar()).toMatch(/^Listo: \d+ datos vueltos a cargar\.$/)
+  expect(restaurar('2026-12-28')).toMatch(/^Listo: \d+ datos vueltos a cargar\.$/)
   const despues = leerTodo()
   for (const lista of LISTAS)
     expect(ordenados(despues[lista]), lista).toEqual(ordenados(antes[lista]))

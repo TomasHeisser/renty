@@ -1,3 +1,4 @@
+import { type Fecha, mesDe } from '../src/dominio/fechas.ts'
 import type { Escrita, HojaNueva } from '../src/dominio/hojas.ts'
 import { CARPETA_RESPALDOS } from './archivos.ts'
 import { contarEstado, guardar, leerLista, leerTodo } from './base.ts'
@@ -7,6 +8,10 @@ import { deHoja, HOJA_DATOS, hojasDelRespaldo } from './hojas.ts'
 const NOMBRE = 'Renty · Respaldo'
 const PLANILLA = 'respaldoPlanilla'
 const CUANTOS = 'respaldoCuantos'
+const COPIAS = 'respaldoCopias'
+/** Las de los últimos días. Además queda la primera de cada mes, para siempre. */
+const DIARIAS = 30
+const DIA_A_RESTAURAR = 'restaurarDia'
 const DATOS_NUEVOS = `${HOJA_DATOS} (nuevos)`
 /** Las listas que en el uso normal no se achican. */
 const NO_BAJAN = [
@@ -24,8 +29,20 @@ const sinFormula = (v: Escrita) => (typeof v === 'string' && /^[=+@'-]/.test(v) 
 
 const propiedades = () => PropertiesService.getScriptProperties()
 
-/** Siempre la misma planilla. Lo que tenía antes queda en su historial de versiones. */
-export function respaldar(): string {
+/** Actualiza la planilla de siempre y guarda la copia del día. Si falla, la app cuenta por qué. */
+export function respaldar(hoy: Fecha): string {
+  try {
+    const planilla = actualizar()
+    contarEstado('respaldo', { cuando: Date.now(), link: planilla.getUrl(), error: '' })
+    copiar(planilla, hoy)
+    return 'Respaldo al día.'
+  } catch (error) {
+    contarEstado('respaldo', { error: error instanceof Error ? error.message : String(error) })
+    throw error
+  }
+}
+
+function actualizar(): Planilla {
   const datos = leerTodo()
   const antes = JSON.parse(propiedades().getProperty(CUANTOS) ?? '{}') as Record<string, number>
   const cuantos = Object.fromEntries(NO_BAJAN.map((lista) => [lista, datos[lista].length]))
@@ -43,8 +60,41 @@ export function respaldar(): string {
   }
   escribir(planilla, hojasDelRespaldo(datos))
   propiedades().setProperty(CUANTOS, JSON.stringify(cuantos))
-  contarEstado('respaldo', { cuando: Date.now(), link: planilla.getUrl() })
-  return 'Respaldo al día.'
+  return planilla
+}
+
+type Copia = { id: string; dia: Fecha }
+const copias = (): Copia[] => JSON.parse(propiedades().getProperty(COPIAS) ?? '[]')
+
+/** Cuáles ya no hacen falta: ni son de los últimos días ni la primera de su mes. */
+export function copiasDeMas(todas: Copia[]): Copia[] {
+  const orden = [...todas].sort((a, b) => b.dia.localeCompare(a.dia))
+  return orden.filter(
+    ({ dia }, i) => i >= DIARIAS && orden.slice(i + 1).some((c) => mesDe(c.dia) === mesDe(dia)),
+  )
+}
+
+/** Una copia por día, con su fecha: un error que no se nota enseguida no llega a las anteriores. */
+function copiar(planilla: Planilla, hoy: Fecha) {
+  const carpeta = DriveApp.getFolderById(CARPETA_RESPALDOS)
+  const ya = copias()
+  if (!ya.some((c) => c.dia === hoy)) {
+    const copia = DriveApp.getFileById(planilla.getId()).makeCopy(`${NOMBRE} ${hoy}`, carpeta)
+    ya.push({ id: copia.getId(), dia: hoy })
+    propiedades().setProperty(COPIAS, JSON.stringify(ya))
+  }
+  // Solo las que hizo el script, por su id, y a la papelera.
+  const sobran = copiasDeMas(ya)
+  for (const { id } of sobran) {
+    try {
+      DriveApp.getFileById(id).setTrashed(true)
+    } catch {
+      // Tomás ya la borró: no hay nada que sacar.
+    }
+  }
+  if (sobran.length) {
+    propiedades().setProperty(COPIAS, JSON.stringify(ya.filter((c) => !sobran.includes(c))))
+  }
 }
 
 function escribir(planilla: Planilla, hojas: HojaNueva[]) {
@@ -107,14 +157,35 @@ export function reemplazarTodo(nuevos: { en: string; id: string; dato: object }[
   guardar([...nuevos.map((n) => ({ ...n, si: 'cualquiera' as const })), ...sobran])
 }
 
-/** Solo desde el editor de Google, si algún día hace falta: vuelve Renty al último respaldo. */
-export function restaurar(): string {
-  const id = propiedades().getProperty(PLANILLA)
-  if (!id) throw new Error('Todavía no hay un respaldo.')
-  const planilla = SpreadsheetApp.openById(id)
-  const hoja = planilla.getSheetByName(HOJA_DATOS) ?? planilla.getSheetByName(DATOS_NUEVOS)
-  if (!hoja) throw new Error('El respaldo no tiene los datos.')
-  const datos = deHoja(hoja.getRange(1, 1, hoja.getLastRow(), 3).getValues())
-  reemplazarTodo(datos)
-  return `Listo: ${datos.length} datos vueltos a cargar.`
+/**
+ * Solo desde el editor de Google, si algún día hace falta: vuelve Renty al último respaldo. Para volver
+ * a otro día, antes hay que poner su fecha (`2027-01-15`) en la propiedad `restaurarDia` del script.
+ */
+export function restaurar(hoy: Fecha): string {
+  const turno = LockService.getScriptLock()
+  if (!turno.tryLock(60_000)) throw new Error('El script está trabajando: probá en un minuto.')
+  try {
+    const dia = propiedades().getProperty(DIA_A_RESTAURAR)
+    const id = dia ? copias().find((c) => c.dia === dia)?.id : propiedades().getProperty(PLANILLA)
+    if (!id) throw new Error(dia ? `No hay una copia del ${dia}.` : 'Todavía no hay un respaldo.')
+    const planilla = SpreadsheetApp.openById(id)
+    const hoja = planilla.getSheetByName(HOJA_DATOS) ?? planilla.getSheetByName(DATOS_NUEVOS)
+    if (!hoja) throw new Error('El respaldo no tiene los datos.')
+    const datos = deHoja(hoja.getRange(1, 1, hoja.getLastRow(), 3).getValues())
+    guardarLoDeAhora(hoy)
+    reemplazarTodo(datos)
+    propiedades().deleteProperty(DIA_A_RESTAURAR)
+    return `Listo: ${datos.length} datos vueltos a cargar${dia ? `, como estaban el ${dia}` : ''}.`
+  } finally {
+    turno.releaseLock()
+  }
+}
+
+/** Antes de restaurar, lo que hay queda en una planilla aparte: por si se eligió mal el día. */
+function guardarLoDeAhora(hoy: Fecha) {
+  // Si la base quedó vacía no hay nada que guardar.
+  if (!leerLista('config').length) return
+  const planilla = SpreadsheetApp.create(`${NOMBRE} antes de restaurar ${hoy}`)
+  DriveApp.getFileById(planilla.getId()).moveTo(DriveApp.getFolderById(CARPETA_RESPALDOS))
+  escribir(planilla, hojasDelRespaldo(leerTodo()))
 }
