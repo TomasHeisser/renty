@@ -372,6 +372,7 @@ export function conceptos(b: BoletaCompleta) {
 // Lo que genera en Movimientos -------------------------------------------------------------------
 
 type Deseado = Omit<Movimiento, 'id' | 'orden' | 'v'>
+const parteDeBoleta = (m: Deseado) => (m.vinculo?.de === 'boleta' ? m.vinculo.parte : '')
 
 /** El gasto y un reintegro por inquilino que paga. */
 function movimientosDe(b: BoletaCompleta, reparto: Reparto, datos: Datos): Deseado[] {
@@ -417,19 +418,17 @@ export const movimientosDeBoleta = (datos: Datos, id: string) =>
 
 /**
  * Deja Movimientos como dice la boleta: crea lo que falta y corrige lo pendiente. Lo que ya se cobró,
- * se pagó o se anuló queda como está, y se cuenta en `intactos`. Con `solo`, mira lo de ese depto.
+ * se pagó o se anuló queda como está, y se cuenta en `intactos`. `va` elige qué movimientos mira.
  */
 export function sincronizar(
   b: BoletaCompleta,
   reparto: Reparto,
   datos: Datos,
   ahora = Date.now(),
-  solo?: string,
+  va: (m: Deseado) => boolean = () => true,
 ) {
   const cambios: Cambio[] = []
   const intactos: Movimiento[] = []
-  const parteDeBoleta = (m: Deseado) => (m.vinculo?.de === 'boleta' ? m.vinculo.parte : '')
-  const va = (m: Deseado) => !solo || parteDeBoleta(m) === solo
   const quedan = new Set(movimientosDeBoleta(datos, b.id).filter(va))
   const deseados = movimientosDe(b, reparto, datos).filter(va)
   deseados.forEach((deseado, i) => {
@@ -633,9 +632,12 @@ export function corregirBoleta(
   }
 }
 
-function recalcular(b: BoletaCompleta, datos: Datos, solo?: string) {
+/** Con `solo`, únicamente lo de ese depto. Con `persona`, además, lo suyo. */
+function recalcular(b: BoletaCompleta, datos: Datos, solo?: string, persona?: string) {
   const { reparto } = calcular(b, datos, b.reparto?.pctManual, solo)
-  return { reparto, ...sincronizar(b, reparto, datos, Date.now(), solo) }
+  const va = (m: Deseado) =>
+    (!solo || parteDeBoleta(m) === solo) && (!persona || m.persona === persona)
+  return { reparto, ...sincronizar(b, reparto, datos, Date.now(), va) }
 }
 
 export const textoIntactos = (intactos: Movimiento[]) =>
@@ -644,38 +646,56 @@ export const textoIntactos = (intactos: Movimiento[]) =>
     : ''
 
 /**
- * Después de cambiar un contrato: rehace las boletas de esa unidad que todavía tienen algo pendiente.
- * `datos` ya trae el contrato nuevo. El gas solo si cambiaron los días de quien se va (`seIba`
- * es su contrato de antes), y solo lo suyo: la diferencia la pone la casa, para no cambiarle el monto
- * a otro inquilino.
+ * Después de cambiar `contrato`: rehace las boletas de su unidad que todavía tienen algo pendiente, y
+ * las que le tocan a quien recién entra. `datos` ya lo trae cambiado; `antes` es como estaba, si
+ * existía. El gas, solo si cambió la salida o si entra, y solo lo de esa persona: la diferencia la pone
+ * la casa, para no cambiarle el monto a otro inquilino.
  */
-export function rehacerPorContrato(datos: Datos, unidad: string, seIba?: Contrato) {
+export function rehacerPorContrato(datos: Datos, contrato: Contrato, antes?: Contrato) {
+  const { unidad } = contrato
   const cambios: Cambio[] = []
   const intactos: Movimiento[] = []
   for (const b of datos.boletas) {
     if (b.estado !== 'cargada' || !estaCompleta(b) || !b.reparto) continue
-    const esGas = b.reparto.metodo === 'puntos'
     if (b.reparto.metodo === 'fijo') continue
     if (estaCerrado(datos, mesDe(b.vto1))) continue
-    if (esGas) {
-      const otros = datos.contratos.filter((c) => c.unidad === unidad && c.id !== seIba?.id)
-      if (!seIba || otros.some((c) => diasDeContrato(c, b, datos.contratos))) continue
-      const dias = diasConContrato(unidad, b, datos.contratos)
-      if (dias === diasDeContrato(seIba, b, otros)) continue
+    const esGas = b.reparto.metodo === 'puntos'
+    const dias = diasDeContrato(contrato, b, datos.contratos)
+    const entra = !antes && dias > 0
+    if (esGas && !entra) {
+      const otros = datos.contratos.filter((c) => c.unidad === unidad && c.id !== contrato.id)
+      if (!antes || antes.salida === contrato.salida) continue
+      if (otros.some((c) => diasDeContrato(c, b, datos.contratos))) continue
+      if (dias === diasDeContrato(antes, b, otros)) continue
     }
     const suyos = movimientosDeBoleta(datos, b.id).filter((m) => m.unidad === unidad)
     const repartida =
       esGas || b.servicio === 'Agua' || (b.servicio === 'Luz' && b.medidorDe === unidad)
     const sinCobrar =
+      entra ||
       suyos.length === 0 ||
       datos.movimientos.some(
         (m) => m.estado === 'Pendiente' && suyos.some((suyo) => raizDe(suyo) === raizDe(m)),
       )
     if (!repartida || !sinCobrar) continue
-    const r = recalcular(b, datos, esGas ? unidad : undefined)
+    const r = esGas
+      ? recalcular(b, datos, unidad, entra ? contrato.inquilino : undefined)
+      : recalcular(b, datos)
     if (r.reparto.cobrar[unidad] === b.reparto.cobrar[unidad] && !r.cambios.length) continue
-    cambios.push({ en: 'boletas', id: b.id, dato: { ...b, reparto: r.reparto } }, ...r.cambios)
+    const reparto = esGas && entra ? sumarAlReparto(b.reparto, unidad, r.cambios, datos) : r.reparto
+    cambios.push({ en: 'boletas', id: b.id, dato: { ...b, reparto } }, ...r.cambios)
     intactos.push(...r.intactos)
   }
   return { cambios, intactos }
+}
+
+/** Suma a lo de ese depto lo que se agregó en Movimientos: eso lo deja de poner la casa. */
+function sumarAlReparto(antes: Reparto, unidad: string, cambios: Cambio[], datos: Datos): Reparto {
+  const suma = sumar(cambios, (c) => {
+    if (c.en !== 'movimientos') return 0
+    const habia = datos.movimientos.find((m) => m.id === c.id)?.monto ?? 0
+    return (c.dato?.monto ?? 0) - habia
+  })
+  const cobrar = { ...antes.cobrar, [unidad]: (antes.cobrar[unidad] ?? 0) + suma }
+  return { ...antes, cobrar, casa: antes.casa - suma }
 }
