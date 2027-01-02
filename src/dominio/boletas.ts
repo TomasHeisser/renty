@@ -41,6 +41,9 @@ export const estaCompleta = (b: Boleta): b is BoletaCompleta =>
 /** Sin él, el link lleva al sitio del proveedor, para bajarlo. */
 export const tienePdf = (b: Boleta) => Boolean(b.link) && !b.sinPdf && !b.faltaPdf
 
+/** El script dejó anotado algo que hay que mirar. */
+export const tieneOjo = (b: Pick<Boleta, 'notas'>) => b.notas.includes('OJO')
+
 // Quién vivía en cada período --------------------------------------------------------------------
 
 /**
@@ -246,6 +249,8 @@ export function previa(
     throw new Aviso('Los porcentajes van de 0 a 100.')
   }
   const { reparto, gas } = calcular(b, datos, pctManual)
+  // Lo que el script encontró raro al leerla: no se acepta sin haberlo visto.
+  if (tieneOjo(b)) confirmar.push(`${b.notas.replace(/\.$/, '')}.`)
 
   if (gas) {
     if (!b.fijo) avisos.push('Falta el cargo fijo: se repartió todo como consumo.')

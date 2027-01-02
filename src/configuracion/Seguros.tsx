@@ -14,7 +14,7 @@ import { Grupo, libro, Renglon, Vacio } from '../comun/libro.tsx'
 import { Monto } from '../comun/Monto.tsx'
 import { guardarSeguro } from '../dominio/ajustes.ts'
 import { fechaLarga, problemaDeFecha } from '../dominio/fechas.ts'
-import { leerPlata, plataEnCampo } from '../dominio/plata.ts'
+import { esIlegible, leerPlata, NO_SE_ENTIENDE, plataEnCampo } from '../dominio/plata.ts'
 import { Pagina } from '../navegacion/Pagina.tsx'
 import { useVolver } from '../navegacion/Volver.tsx'
 import { Agregar } from './Agregar.tsx'
@@ -72,7 +72,7 @@ export function UnSeguro() {
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     setReviso(true)
-    if (!v.concepto.trim() || problemaDeFecha(v.hasta)) {
+    if (!v.concepto.trim() || problemaDeFecha(v.hasta) || esIlegible(v.monto)) {
       irAlPrimerProblema(evento.currentTarget)
       return
     }
@@ -99,7 +99,12 @@ export function UnSeguro() {
             valor={v.proveedor}
             alCambiar={(proveedor) => setV({ ...v, proveedor })}
           />
-          <FilaPlata nombre="Costo" valor={v.monto} alCambiar={(monto) => setV({ ...v, monto })} />
+          <FilaPlata
+            nombre="Costo"
+            valor={v.monto}
+            alCambiar={(monto) => setV({ ...v, monto })}
+            problema={ver(esIlegible(v.monto) ? NO_SE_ENTIENDE : '')}
+          />
           <FilaFecha nombre="Desde" valor={v.desde} alCambiar={(desde) => setV({ ...v, desde })} />
           <FilaFecha
             nombre="Hasta"

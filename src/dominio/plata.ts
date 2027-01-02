@@ -47,6 +47,10 @@ export function leerPlataExacta(texto: string): number | null {
   return Number.isSafeInteger(total) ? total : null
 }
 
+export const NO_SE_ENTIENDE = 'No se entiende el monto.'
+/** Hay algo escrito y no es un monto. Un campo vacío, en cambio, es que no tiene. */
+export const esIlegible = (texto: string) => texto.trim() !== '' && leerPlataExacta(texto) === null
+
 /** El monto como se escribe en un campo: `12.500` o `12.500,50`. */
 export const plataEnCampo = (centavos: number) => plata(centavos).replace('$', '')
 

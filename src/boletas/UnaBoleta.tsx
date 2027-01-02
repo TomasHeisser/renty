@@ -28,11 +28,12 @@ import {
   porQueNo,
   previa,
   problemasDeBoleta,
+  tieneOjo,
   tienePdf,
 } from '../dominio/boletas.ts'
 import { ddmm, mayuscula, mesDe, nombreMes } from '../dominio/fechas.ts'
 import { partirConcepto } from '../dominio/lista.ts'
-import { leerPlataExacta, plataEnCampo } from '../dominio/plata.ts'
+import { esIlegible, leerPlataExacta, NO_SE_ENTIENDE, plataEnCampo } from '../dominio/plata.ts'
 import { Aviso, type Boleta, CASA, type Datos, DEPTOS, hecho } from '../dominio/tipos.ts'
 import { Pagina } from '../navegacion/Pagina.tsx'
 import { desdeAca, useVolver } from '../navegacion/Volver.tsx'
@@ -169,6 +170,7 @@ function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
   const mal = [
     ...new Set(vistas.flatMap((v) => (v.motivo ? [] : [v.problema, ...(v.p?.bloqueos ?? [])]))),
   ].filter(Boolean)
+  const notas = [...new Set(cuotas.filter((b) => !b.faltaPdf && !tieneOjo(b)).map((b) => b.notas))]
   const confirmar = [...new Set(seCargan.flatMap((v) => v.p?.confirmar ?? []))]
   const listo = vistas.every((v) => v.completa) && seCargan.length > 0 && mal.length === 0
   const gas = seCargan[0]?.p?.gas
@@ -239,7 +241,7 @@ function PorAceptar({ cuotas, datos }: { cuotas: Boleta[]; datos: Datos }) {
             {texto}
           </Nota>
         ))}
-        {avisos.map((texto) => (
+        {[...notas.filter(Boolean), ...avisos].map((texto) => (
           <Nota key={texto}>{texto}</Nota>
         ))}
         {confirmar.length > 0 && (
@@ -408,7 +410,7 @@ function Corregir({ b }: { b: Boleta }) {
   const [reviso, setReviso] = useState(false)
   const [ocupado, setOcupado] = useState(false)
 
-  const monto = (texto: string) => (texto.trim() ? (leerPlataExacta(texto) ?? 0) : 0)
+  const monto = (texto: string) => leerPlataExacta(texto) ?? 0
   const consumo = v.consumo.trim() ? Number(v.consumo.replace(/\./g, '').replace(',', '.')) : null
   const nuevos: CamposBoleta = {
     vto1: v.vto1,
@@ -421,6 +423,10 @@ function Corregir({ b }: { b: Boleta }) {
     fijo: monto(v.fijo),
   }
   const p = problemasDeBoleta(nuevos, b, datos.config.fechaInicial)
+  for (const campo of ['monto1', 'monto2', 'fijo'] as const) {
+    if (esIlegible(v[campo])) p[campo] = NO_SE_ENTIENDE
+  }
+  if (Number.isNaN(consumo)) p.consumo = 'No se entiende el consumo.'
   const ver = (campo: keyof CamposBoleta) => (reviso ? p[campo] : '')
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -493,6 +499,7 @@ function Corregir({ b }: { b: Boleta }) {
               inputMode="decimal"
               valor={v.consumo}
               alCambiar={(texto) => poner({ consumo: texto.replace(/[^\d.,]/g, '') })}
+              problema={ver('consumo')}
             />
           )}
           {b.servicio === 'Gas' && (
